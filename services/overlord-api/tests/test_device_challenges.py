@@ -10,7 +10,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from app.security.proof_of_possession import enrollment_signed_message
 from app.services.device_challenges import (
+    CHALLENGE_ISSUANCE_WINDOW,
     CHALLENGE_TTL,
+    MAX_CHALLENGES_PER_INVITATION,
     complete_device_enrollment,
     issue_device_challenge,
 )
@@ -25,6 +27,7 @@ class Connection:
     def __init__(self, invitation):
         self.invitation = invitation
         self.challenge = None
+        self.challenge_issue_count = 0
         self.node_id = uuid4()
         self.challenge_id = uuid4()
         self.statements = []
@@ -54,7 +57,10 @@ class Cursor:
         self.c.statements.append((query, params))
         if "FROM node_invitations" in query:
             self.result = self.c.invitation
+        elif "SELECT count(*) FROM node_enrollment_challenges" in query:
+            self.result = (self.c.challenge_issue_count,)
         elif "INSERT INTO node_enrollment_challenges" in query:
+            self.c.challenge_issue_count += 1
             self.c.challenge = {
                 "digest": params[0], "invitation_id": params[1],
                 "public_key": params[2], "expires": params[4],
@@ -111,6 +117,22 @@ def test_challenge_issue_stores_digest_not_raw_value_and_binds_invitation_key():
     assert issued.challenge not in str(insert)
     assert insert[1:4] == (invitation_id, key, now)
     assert conn.committed
+    assert conn.challenge_issue_count == 1
+
+
+def test_challenge_issuance_is_capped_per_invitation():
+    now = datetime.now(timezone.utc)
+    conn, _, token = make_connection(now)
+    conn.challenge_issue_count = MAX_CHALLENGES_PER_INVITATION
+    key = Ed25519PrivateKey.generate().public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw
+    )
+    with pytest.raises(EnrollmentRejected):
+        issue_device_challenge(conn, invitation_token=token, public_key=key, now=now)
+    assert conn.rolled_back
+    assert not any("INSERT INTO node_enrollment_challenges" in q for q, _ in conn.statements)
+    quota_query = next((q, p) for q, p in conn.statements if "SELECT count(*)" in q)
+    assert quota_query[1] == (conn.invitation[0], now - CHALLENGE_ISSUANCE_WINDOW)
 
 
 def test_valid_proof_atomically_consumes_challenge_and_invitation():

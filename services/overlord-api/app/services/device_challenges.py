@@ -12,6 +12,8 @@ from app.security.proof_of_possession import verify_enrollment_proof
 from app.services.enrollment import EnrollmentRejected, PendingEnrollment
 
 CHALLENGE_TTL = timedelta(minutes=5)
+CHALLENGE_ISSUANCE_WINDOW = timedelta(minutes=15)
+MAX_CHALLENGES_PER_INVITATION = 5
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,16 @@ def issue_device_challenge(
                 raise EnrollmentRejected("Invitation is invalid or unavailable")
             invitation_id, invitation_expires, consumed_at, revoked_at = invitation
             if consumed_at is not None or revoked_at is not None or invitation_expires <= created_at:
+                raise EnrollmentRejected("Invitation is invalid or unavailable")
+            # The invitation row lock serializes concurrent issuance attempts.
+            # This makes the per-invitation quota race-safe without a cache.
+            cursor.execute(
+                """SELECT count(*) FROM node_enrollment_challenges
+                   WHERE invitation_id = %s AND created_at > %s""",
+                (invitation_id, created_at - CHALLENGE_ISSUANCE_WINDOW),
+            )
+            count_row = cursor.fetchone()
+            if count_row is None or count_row[0] >= MAX_CHALLENGES_PER_INVITATION:
                 raise EnrollmentRejected("Invitation is invalid or unavailable")
             cursor.execute(
                 """INSERT INTO node_enrollment_challenges

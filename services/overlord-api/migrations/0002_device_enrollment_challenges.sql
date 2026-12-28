@@ -12,3 +12,7 @@ CREATE TABLE IF NOT EXISTS node_enrollment_challenges (
 
 CREATE INDEX IF NOT EXISTS node_enrollment_challenges_invitation_expiry_idx
     ON node_enrollment_challenges (invitation_id, expires_at);
+
+-- Supports the transactional per-invitation issuance quota.
+CREATE INDEX IF NOT EXISTS node_enrollment_challenges_invitation_created_idx
+    ON node_enrollment_challenges (invitation_id, created_at DESC);

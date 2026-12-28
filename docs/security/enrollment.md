@@ -25,7 +25,7 @@ enter the pending-approval state.
    and writes the audit event in one database transaction.
 6. An administrator must separately approve the pending node and assign scopes.
 
-The challenge and invitation are independently single-use. Invalid signatures
+Challenge issuance is capped at five per invitation in a rolling fifteen-minute window. The invitation row lock serializes concurrent issuance attempts, so this quota is enforced in PostgreSQL rather than process-local memory. The challenge and invitation are independently single-use. Invalid signatures
 raise a generic enrollment rejection and do not consume either credential.
 Challenges are bound to both an invitation and the public key that was supplied
 when the challenge was issued. Raw challenge values are returned once and are
