@@ -17,7 +17,7 @@ def _decode_urlsafe(value: str, *, expected_bytes: int, field: str) -> bytes:
     if not isinstance(value, str) or not value or len(value) > 512:
         raise ValueError(f"{field} is malformed")
     try:
-        raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+        raw = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
     except (ValueError, TypeError) as exc:
         raise ValueError(f"{field} is malformed") from exc
     if len(raw) != expected_bytes:
