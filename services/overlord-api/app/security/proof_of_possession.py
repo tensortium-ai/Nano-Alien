@@ -10,7 +10,7 @@ import hashlib
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-_DOMAIN = b"NANO-ALIEN-DEVICE-ENROLLMENT-V1\\x00"
+_DOMAIN = b"NANO-ALIEN-DEVICE-ENROLLMENT-V1\x00"
 
 
 def _decode_urlsafe(value: str, *, expected_bytes: int, field: str) -> bytes:
