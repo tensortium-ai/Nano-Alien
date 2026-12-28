@@ -55,6 +55,8 @@ def issue_invitation(
 
 def revoke_invitation(connection: Any, *, invitation_id: UUID, actor: str) -> bool:
     """Revoke an unused invitation and audit the change atomically."""
+    if not actor or len(actor) > 200:
+        raise ValueError("actor must contain 1 to 200 characters")
     with connection.transaction():
         with connection.cursor() as cursor:
             cursor.execute(
