@@ -10,6 +10,12 @@ The current bootstrap admin token is a single-operator bridge for early deployme
 
 `consume_invitation` locks the invitation row with `SELECT ... FOR UPDATE`, rejects missing, expired, revoked, or consumed invitations with one generic error, inserts a node in `pending_approval`, marks the invitation consumed, and writes an audit event in one transaction. Any failure rolls back the complete operation.
 
+## Proof-of-possession primitive
+
+`app.security.proof_of_possession` now defines a domain-separated Ed25519 signature message over a 32-byte challenge and the SHA-256 digest of the invitation token. The verifier accepts URL-safe Base64 public key, challenge, and signature fields, rejects malformed lengths, and returns a SHA-256 public-key fingerprint only for a valid signature. A proof cannot be reused with a different challenge, invitation token, or public key. The raw invitation token is never placed in the signed message.
+
+This is a cryptographic primitive, not an enrollment endpoint or a complete challenge protocol. The server must generate unpredictable challenges, persist only a challenge digest, bind the challenge to the submitted public key and invitation digest, enforce a short expiry and single use, and atomically consume the challenge and invitation after successful verification. No public device-enrollment route is exposed until those persistence and transaction guarantees exist.
+
 ## Still required before production device enrollment
 
 - Device proof-of-possession bound to a hardware-backed or securely provisioned key.
