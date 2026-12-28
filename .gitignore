@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+# ESP-IDF generated output
+firmware/**/build/
+sdkconfig
+sdkconfig.old
+managed_components/
+# Local data and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+data/
+*.db
+.DS_Store
+.idea/
+.vscode/
