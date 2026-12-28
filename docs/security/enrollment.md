@@ -2,18 +2,22 @@
 
 ## Implemented foundation
 
-The API package provides secure invitation-token generation and hashing, strict Pydantic request/response contracts, the PostgreSQL identity schema, and a transactional enrollment primitive (`app.services.enrollment.consume_invitation`).
+The API package provides secure invitation-token generation and hashing, strict Pydantic contracts, the PostgreSQL identity schema, transactional invitation consumption, and administrator-only invitation issuance/revocation endpoints.
 
-`consume_invitation` locks the invitation row with `SELECT ... FOR UPDATE`, rejects missing, expired, revoked, or consumed invitations with one generic error, inserts a node in `pending_approval`, marks the invitation consumed, and writes an audit event in the same transaction. Any failure rolls back the complete operation. The function accepts a psycopg-compatible connection but does not create an endpoint or connection pool itself.
+`POST /v1/invitations` issues a single-use token, stores only its SHA-256 digest, records an audit event, and returns the raw token once. `POST /v1/invitations/{id}/revoke` revokes an unused invitation and audits the action. Both endpoints require the configured `NANO_ALIEN_ADMIN_TOKEN` bearer credential and a working `DATABASE_URL`. The admin dependency fails closed if its credential is unset and compares supplied credentials in constant time.
 
-## Still required before production enrollment
+The current bootstrap admin token is a single-operator bridge for early deployment. It must be a high-entropy secret delivered through a secret manager/environment injection, used only over TLS, and rotated if exposed. Do not commit it to Git. Before multi-operator production use, replace it with an identity provider, per-user roles, scoped authorization, and auditable credential lifecycle.
 
-- Authenticated, authorized invitation issuance and revocation endpoints.
+`consume_invitation` locks the invitation row with `SELECT ... FOR UPDATE`, rejects missing, expired, revoked, or consumed invitations with one generic error, inserts a node in `pending_approval`, marks the invitation consumed, and writes an audit event in one transaction. Any failure rolls back the complete operation.
+
+## Still required before production device enrollment
+
 - Device proof-of-possession bound to a hardware-backed or securely provisioned key.
 - Authenticated administrator approval and explicit scope assignment.
 - Credential provisioning only after approval.
 - Rate limiting, request-size limits, TLS enforcement, and operational monitoring.
 - PostgreSQL integration tests exercising concurrent requests against a real database.
+- Connection pooling, database-aware readiness, and a production migration runner.
 
 ## Invariants
 
