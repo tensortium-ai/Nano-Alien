@@ -26,3 +26,10 @@ class NodeApprovalResponse(BaseModel):
 class NodeRevokedResponse(BaseModel):
     node_id: UUID
     revoked: bool
+
+
+
+class NodeCredentialRotatedResponse(BaseModel):
+    node_id: UUID
+    credential: str
+    rotated_at: datetime

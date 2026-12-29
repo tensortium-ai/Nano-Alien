@@ -187,6 +187,27 @@ def test_admin_approval_issues_hashed_one_time_credential_and_revokes_it(enrollm
         (pending.node_id,),
     ).fetchone()[0].strip() == digest
     assert authenticate_node_credential(enrollment_db, approved.credential) == pending.node_id
+    from app.services.nodes import rotate_node_credential
+
+    replacement = rotate_node_credential(
+        enrollment_db,
+        node_id=pending.node_id,
+        actor="bootstrap-admin",
+        now=datetime(2026, 12, 29, 12, 2, tzinfo=timezone.utc),
+    )
+    assert replacement is not None
+    assert replacement != approved.credential
+    assert authenticate_node_credential(enrollment_db, approved.credential) is None
+    assert authenticate_node_credential(enrollment_db, replacement) == pending.node_id
+    replacement_digest = hashlib.sha256(replacement.encode("ascii")).hexdigest()
+    assert enrollment_db.execute(
+        "SELECT count(*) FROM node_credentials WHERE node_id = %s AND credential_digest = %s",
+        (pending.node_id, replacement_digest),
+    ).fetchone() == (1,)
+    assert enrollment_db.execute(
+        "SELECT count(*) FROM security_audit_events WHERE subject_id = %s AND event_type = 'NODE.CREDENTIAL.ROTATED'",
+        (pending.node_id,),
+    ).fetchone() == (1,)
     assert authenticate_node_credential(enrollment_db, "wrong-token") is None
     assert enrollment_db.execute("SELECT state FROM nodes WHERE id = %s", (pending.node_id,)).fetchone() == ("active",)
     assert enrollment_db.execute("SELECT count(*) FROM node_scopes WHERE node_id = %s", (pending.node_id,)).fetchone() == (2,)

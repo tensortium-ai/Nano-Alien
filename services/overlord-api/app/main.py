@@ -27,8 +27,8 @@ from app.services.device_challenges import (
 )
 from app.services.enrollment import EnrollmentRejected
 from app.services.invitations import issue_invitation, revoke_invitation
-from app.services.nodes import approve_node, list_nodes, get_node, revoke_node, authenticate_node_credential, heartbeat_node, get_node_self
-from app.schemas.nodes import NodeApprovalRequest, NodeApprovalResponse, NodeRevokedResponse
+from app.services.nodes import approve_node, list_nodes, get_node, revoke_node, authenticate_node_credential, heartbeat_node, get_node_self, rotate_node_credential
+from app.schemas.nodes import NodeApprovalRequest, NodeApprovalResponse, NodeRevokedResponse, NodeCredentialRotatedResponse
 from app.schemas.node_runtime import NodeHeartbeatRequest
 from app.services.request_limits import (
     RequestLimitExceeded,
@@ -283,3 +283,25 @@ def read_own_node(
     if node is None:
         raise HTTPException(status_code=403, detail="Node does not have self-read permission")
     return node
+
+
+
+@app.post(
+    "/v1/nodes/{node_id}/credentials/rotate",
+    response_model=NodeCredentialRotatedResponse,
+    tags=["nodes"],
+)
+def rotate_enrolled_node_credential(
+    node_id: UUID,
+    actor: str = Depends(require_admin),
+    connection=Depends(database_connection),
+) -> NodeCredentialRotatedResponse:
+    """Replace all current node credentials; disclose the new secret once."""
+    credential = rotate_node_credential(connection, node_id=node_id, actor=actor)
+    if credential is None:
+        raise HTTPException(status_code=409, detail="Node is not active")
+    return NodeCredentialRotatedResponse(
+        node_id=node_id,
+        credential=credential,
+        rotated_at=datetime.now(timezone.utc),
+    )

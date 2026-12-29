@@ -145,3 +145,41 @@ def get_node_self(connection: Any, *, node_id: UUID) -> dict[str, object] | None
     return {"node_id": str(row[0]), "hardware_profile_id": row[1],
             "state": row[2], "transport": row[3], "firmware_version": row[4],
             "created_at": row[5], "approved_at": row[6], "last_seen_at": row[7]}
+
+
+
+def rotate_node_credential(
+    connection: Any, *, node_id: UUID, actor: str,
+    now: datetime | None = None,
+) -> str | None:
+    """Atomically revoke every current credential and issue one replacement."""
+    _actor(actor)
+    issued_at = now or datetime.now(timezone.utc)
+    if issued_at.tzinfo is None or issued_at.utcoffset() is None:
+        raise ValueError("now must be timezone-aware")
+    raw_credential = secrets.token_urlsafe(32)
+    digest = hashlib.sha256(raw_credential.encode("ascii")).hexdigest()
+    with connection.transaction():
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT state FROM nodes WHERE id = %s FOR UPDATE", (node_id,))
+            node = cursor.fetchone()
+            if node is None or node[0] != "active":
+                return None
+            cursor.execute(
+                """UPDATE node_credentials SET revoked_at = %s
+                   WHERE node_id = %s AND revoked_at IS NULL""",
+                (issued_at, node_id),
+            )
+            cursor.execute(
+                """INSERT INTO node_credentials (node_id, credential_digest, created_at)
+                   VALUES (%s, %s, %s)""",
+                (node_id, digest, issued_at),
+            )
+            cursor.execute(
+                """INSERT INTO security_audit_events
+                   (actor, event_type, subject_id, metadata)
+                   VALUES (%s, %s, %s, %s::jsonb)""",
+                (actor, "NODE.CREDENTIAL.ROTATED", node_id,
+                 '{"previous_credentials":"revoked","replacement":"issued","storage":"sha256"}'),
+            )
+    return raw_credential
