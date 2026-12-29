@@ -155,12 +155,19 @@ def complete_device_enrollment(
                 raise EnrollmentRejected("Enrollment proof is invalid or unavailable")
 
             public_key_b64 = base64.urlsafe_b64encode(bytes(public_key)).decode("ascii").rstrip("=")
-            fingerprint = verify_enrollment_proof(
-                public_key_b64=public_key_b64,
-                challenge_b64=challenge,
-                signature_b64=signature,
-                invitation_token=invitation_token,
-            )
+            try:
+                fingerprint = verify_enrollment_proof(
+                    public_key_b64=public_key_b64,
+                    challenge_b64=challenge,
+                    signature_b64=signature,
+                    invitation_token=invitation_token,
+                )
+            except ValueError as exc:
+                # Malformed proof encodings are ordinary enrollment rejection,
+                # not an unhandled 500 from the public completion endpoint.
+                raise EnrollmentRejected(
+                    "Enrollment proof is invalid or unavailable"
+                ) from exc
             if fingerprint is None:
                 raise EnrollmentRejected("Enrollment proof is invalid or unavailable")
 
