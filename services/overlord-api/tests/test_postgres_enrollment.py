@@ -4,7 +4,7 @@ import hashlib
 import os
 from datetime import datetime, timezone
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
@@ -212,7 +212,7 @@ def test_admin_approval_issues_hashed_one_time_credential_and_revokes_it(enrollm
     assert revoke_node_credential(
         enrollment_db,
         node_id=pending.node_id,
-        credential_id=__import__("uuid").UUID(replacement_record["credential_id"]),
+        credential_id=UUID(replacement_record["credential_id"]),
         actor="bootstrap-admin",
         now=datetime(2026, 12, 29, 12, 3, tzinfo=timezone.utc),
     )
