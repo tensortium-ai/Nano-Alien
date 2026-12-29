@@ -55,3 +55,8 @@ non-anonymous MQTT authentication and ACLs, managed secrets, backups and restore
 tests, network policy, monitoring, and a trusted-proxy strategy. Do not reuse
 the example credentials. Redis and MQTT are included as infrastructure
 primitives; the current API does not yet depend on them.
+
+
+## PostgreSQL migration verification
+
+The Overlord API CI job starts a disposable PostgreSQL 16 service and runs the complete migration set against an isolated schema. It verifies first application, idempotent re-application, core schema creation, a representative database constraint, and refusal to modify an already-applied migration. Local unit-test runs skip these integration checks unless `TEST_DATABASE_URL` points to a disposable PostgreSQL database.
