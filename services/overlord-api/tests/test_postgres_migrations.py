@@ -41,6 +41,7 @@ def test_all_migrations_apply_idempotently_and_enforce_core_constraints(isolated
         "0001_identity_enrollment.sql",
         "0002_device_enrollment_challenges.sql",
         "0003_enrollment_request_limits.sql",
+        "0004_node_credentials.sql",
     ]
     assert second == []
 
@@ -58,6 +59,7 @@ def test_all_migrations_apply_idempotently_and_enforce_core_constraints(isolated
         "security_audit_events",
         "node_enrollment_challenges",
         "enrollment_request_buckets",
+        "node_credentials",
     } <= tables
 
     with pytest.raises(psycopg.errors.CheckViolation):
