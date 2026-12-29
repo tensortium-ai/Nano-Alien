@@ -146,3 +146,87 @@ def test_malformed_signature_is_rejected_without_partial_writes(enrollment_db):
         "SELECT consumed_at FROM node_enrollment_challenges WHERE id = %s",
         (issued.challenge_id,),
     ).fetchone() == (None,)
+
+
+
+def test_admin_approval_issues_hashed_one_time_credential_and_revokes_it(enrollment_db):
+    from app.services.nodes import approve_node, authenticate_node_credential, revoke_node
+
+    now = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
+    invitation = issue_invitation(enrollment_db, created_by="integration-test", lifetime_minutes=60, now=now)
+    private, public = _keypair()
+    issued = issue_device_challenge(enrollment_db, invitation_token=invitation.token, public_key=public, now=now)
+    raw_challenge = base64.urlsafe_b64decode(issued.challenge + "=" * (-len(issued.challenge) % 4))
+    signature = private.sign(enrollment_signed_message(raw_challenge, invitation.token))
+    pending = complete_device_enrollment(
+        enrollment_db,
+        invitation_token=invitation.token,
+        challenge=issued.challenge,
+        signature=_encoded(signature),
+        hardware_profile_id="esp32-s3-generic",
+        transport="wifi",
+        now=now,
+    )
+
+    approved = approve_node(
+        enrollment_db,
+        node_id=pending.node_id,
+        actor="bootstrap-admin",
+        scopes=["node:heartbeat", "node:read:self"],
+        now=now,
+    )
+    assert approved is not None
+    assert approved.credential
+    assert approved.credential not in enrollment_db.execute(
+        "SELECT credential_digest FROM node_credentials WHERE node_id = %s",
+        (pending.node_id,),
+    ).fetchone()[0]
+    digest = hashlib.sha256(approved.credential.encode("ascii")).hexdigest()
+    assert enrollment_db.execute(
+        "SELECT credential_digest FROM node_credentials WHERE node_id = %s",
+        (pending.node_id,),
+    ).fetchone()[0].strip() == digest
+    assert authenticate_node_credential(enrollment_db, approved.credential) == pending.node_id
+    assert authenticate_node_credential(enrollment_db, "wrong-token") is None
+    assert enrollment_db.execute("SELECT state FROM nodes WHERE id = %s", (pending.node_id,)).fetchone() == ("active",)
+    assert enrollment_db.execute("SELECT count(*) FROM node_scopes WHERE node_id = %s", (pending.node_id,)).fetchone() == (2,)
+    assert enrollment_db.execute(
+        "SELECT count(*) FROM security_audit_events WHERE subject_id = %s AND event_type = 'NODE.APPROVED'",
+        (pending.node_id,),
+    ).fetchone() == (1,)
+
+    assert revoke_node(enrollment_db, node_id=pending.node_id, actor="bootstrap-admin")
+    assert authenticate_node_credential(enrollment_db, approved.credential) is None
+    assert enrollment_db.execute("SELECT state FROM nodes WHERE id = %s", (pending.node_id,)).fetchone() == ("revoked",)
+    assert enrollment_db.execute(
+        "SELECT revoked_at IS NOT NULL FROM node_credentials WHERE node_id = %s",
+        (pending.node_id,),
+    ).fetchone() == (True,)
+    assert not revoke_node(enrollment_db, node_id=pending.node_id, actor="bootstrap-admin")
+
+
+def test_approval_rejects_unknown_scope_without_writes(enrollment_db):
+    from app.services.nodes import approve_node
+
+    now = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
+    invitation = issue_invitation(enrollment_db, created_by="integration-test", lifetime_minutes=60, now=now)
+    _, public = _keypair()
+    issued = issue_device_challenge(enrollment_db, invitation_token=invitation.token, public_key=public, now=now)
+    # A valid enrollment is required to create the pending node.
+    private, public = _keypair()
+    issued = issue_device_challenge(enrollment_db, invitation_token=invitation.token, public_key=public, now=now)
+    raw_challenge = base64.urlsafe_b64decode(issued.challenge + "=" * (-len(issued.challenge) % 4))
+    signature = private.sign(enrollment_signed_message(raw_challenge, invitation.token))
+    pending = complete_device_enrollment(
+        enrollment_db,
+        invitation_token=invitation.token,
+        challenge=issued.challenge,
+        signature=_encoded(signature),
+        hardware_profile_id="esp32-s3-generic",
+        transport="wifi",
+        now=now,
+    )
+    with pytest.raises(ValueError, match="not allowed"):
+        approve_node(enrollment_db, node_id=pending.node_id, actor="admin", scopes=["admin:*"])
+    assert enrollment_db.execute("SELECT state FROM nodes WHERE id = %s", (pending.node_id,)).fetchone() == ("pending_approval",)
+    assert enrollment_db.execute("SELECT count(*) FROM node_credentials").fetchone() == (0,)
