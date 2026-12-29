@@ -31,6 +31,22 @@ To rerun migrations manually:
 docker compose run --rm migrate
 ```
 
+## Rate-limit maintenance
+
+The API's fixed-window enrollment limits create short-lived PostgreSQL rows.
+Schedule the maintenance command hourly on the host (or in a dedicated
+operations container):
+
+```sh
+docker compose run --rm --no-deps \
+  -e DATABASE_URL='postgresql://nano_alien:YOUR_PASSWORD@postgres:5432/nano_alien' \
+  overlord-api python -m app.maintenance
+```
+
+The command uses the API image, which includes the maintenance module. Configure
+retention and batch size with `NANO_ALIEN_RATE_LIMIT_RETENTION_HOURS` and
+`NANO_ALIEN_MAINTENANCE_BATCH_SIZE` as needed.
+
 ## Production boundary
 
 This compose stack is a development baseline, not a production deployment.

@@ -32,4 +32,8 @@ Both public routes use PostgreSQL-backed fixed fifteen-minute request windows. C
 
 Set `NANO_ALIEN_RATE_LIMIT_SECRET` to a random secret of at least 32 characters on every API instance, and keep it consistent across instances. The service fails closed with HTTP 503 when it is absent or too short. Rotate it only with an operational plan for clearing or allowing old rate-limit buckets to expire.
 
-The fixed-window table currently has an index for maintenance, but automated retention/cleanup is not yet implemented. Add a scheduled deletion of old buckets before operating at sustained production scale. These limits are an initial transport control, not a substitute for upstream DDoS protection, trusted-proxy configuration, monitoring, or per-network abuse analysis.
+## Rate-limit retention
+
+Run `python -m app.maintenance` periodically (for example, hourly from the host scheduler or an operations job). It removes buckets older than 24 hours by default. Retention can be configured with `NANO_ALIEN_RATE_LIMIT_RETENTION_HOURS` (1–8760); deletion batch size can be adjusted with `NANO_ALIEN_MAINTENANCE_BATCH_SIZE` (1–50000). Each bounded batch commits independently and uses `SKIP LOCKED`, so multiple maintenance workers can safely share the task. The command requires the same `DATABASE_URL` used by the API.
+
+These limits are an initial transport control, not a substitute for upstream DDoS protection, trusted-proxy configuration, monitoring, or per-network abuse analysis.
