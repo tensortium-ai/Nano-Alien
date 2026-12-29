@@ -61,6 +61,7 @@ def test_all_migrations_apply_idempotently_and_enforce_core_constraints(isolated
         "node_enrollment_challenges",
         "enrollment_request_buckets",
         "node_credentials",
+        "firmware_releases",
     } <= tables
 
     with pytest.raises(psycopg.errors.CheckViolation):
