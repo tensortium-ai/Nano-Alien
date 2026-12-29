@@ -52,15 +52,51 @@ def test_challenge_endpoint_issues_bound_challenge(client, monkeypatch):
     assert observed["budget"]["limit"] == 10
 
 
-def test_challenge_endpoint_rejects_decoded_key_with_wrong_length(client, monkeypatch):
-    short_key = base64.urlsafe_b64encode(b"short").decode().rstrip("=")
+def test_challenge_endpoint_rejects_malformed_base64_key(client, monkeypatch):
     monkeypatch.setattr(main, "consume_request_budget", lambda *a, **k: None)
     response = client.post(
         "/v1/nodes/enrollment/challenge",
-        json={"invitation_token": "i" * 40, "public_key": short_key},
+        json={"invitation_token": "i" * 40, "public_key": "!" * 43},
     )
     assert response.status_code == 400
     assert response.json()["detail"] == "Invitation or enrollment proof is invalid"
+
+
+def test_challenge_endpoint_uses_socket_peer_not_forwarded_header(client, monkeypatch):
+    public_key = base64.urlsafe_b64encode(bytes(range(32))).decode().rstrip("=")
+    observed = {}
+
+    def consume(connection, **kwargs):
+        observed.update(kwargs)
+
+    def issue(connection, *, invitation_token, public_key):
+        return IssuedChallenge(
+            uuid4(), "c" * 43, datetime(2026, 12, 29, 12, 5, tzinfo=timezone.utc)
+        )
+
+    monkeypatch.setattr(main, "consume_request_budget", consume)
+    monkeypatch.setattr(main, "issue_device_challenge", issue)
+    response = client.post(
+        "/v1/nodes/enrollment/challenge",
+        headers={"X-Forwarded-For": "203.0.113.99"},
+        json={"invitation_token": "i" * 40, "public_key": public_key},
+    )
+    assert response.status_code == 201
+    assert observed["client_address"] == "testclient"
+    assert observed["client_address"] != "203.0.113.99"
+
+
+def test_challenge_endpoint_fails_closed_when_rate_limit_secret_missing(client, monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("NANO_ALIEN_RATE_LIMIT_SECRET is not configured")
+
+    monkeypatch.setattr(main, "consume_request_budget", unavailable)
+    response = client.post(
+        "/v1/nodes/enrollment/challenge",
+        json={"invitation_token": "i" * 40, "public_key": "A" * 43},
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Enrollment service unavailable"
 
 
 def test_challenge_endpoint_maps_rate_limit_to_429(client, monkeypatch):
