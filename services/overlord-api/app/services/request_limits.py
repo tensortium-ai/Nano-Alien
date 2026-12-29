@@ -37,7 +37,7 @@ def consume_request_budget(
     window_start = datetime.fromtimestamp(epoch - epoch % window_seconds, timezone.utc)
     identity = hmac.new(
         secret.encode("utf-8"),
-        (route + "\\0" + client_address).encode("utf-8"),
+        (route + chr(0) + client_address).encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()
 
