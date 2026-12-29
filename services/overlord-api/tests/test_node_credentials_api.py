@@ -29,7 +29,7 @@ def test_admin_can_list_credential_metadata_without_secrets(monkeypatch):
             response = client.get(f"/v1/nodes/{node_id}/credentials")
         assert response.status_code == 200
         assert response.json()["credentials"][0]["credential_id"] == str(credential_id)
-        assert "credential" not in response.text
+        assert '"credential":' not in response.text
         assert "digest" not in response.text
         assert observed["node_id"] == node_id
     finally:
