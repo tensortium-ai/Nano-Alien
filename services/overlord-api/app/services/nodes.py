@@ -192,7 +192,8 @@ def list_node_credentials(connection: Any, *, node_id: UUID) -> list[dict[str, o
         if cursor.fetchone() is None:
             return None
         cursor.execute(
-            """SELECT id, created_at, expires_at, last_used_at, revoked_at
+            """SELECT id, created_at, expires_at, last_used_at, revoked_at,
+                      (revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()))
                FROM node_credentials WHERE node_id = %s
                ORDER BY created_at DESC, id""",
             (node_id,),
@@ -205,7 +206,7 @@ def list_node_credentials(connection: Any, *, node_id: UUID) -> list[dict[str, o
             "expires_at": row[2],
             "last_used_at": row[3],
             "revoked_at": row[4],
-            "active": row[4] is None and (row[2] is None or row[2] > datetime.now(timezone.utc)),
+            "active": row[5],
         }
         for row in rows
     ]
