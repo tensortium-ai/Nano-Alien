@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from app.db import database_connection
+from app.hardware.profiles import get_board_profile, list_board_profiles
 from app.schemas.device_enrollment import (
     EnrollmentChallengeRequest,
     EnrollmentChallengeResponse,
@@ -129,6 +130,12 @@ def revoke_invitation_endpoint(
     return InvitationRevokedResponse(invitation_id=invitation_id, revoked=True)
 
 
+@app.get("/v1/hardware/boards", tags=["hardware"])
+async def list_hardware_board_profiles() -> dict[str, list[dict[str, object]]]:
+    """List supported silicon-family profiles; exact board wiring remains explicit."""
+    return {"profiles": [profile.public_dict() for profile in list_board_profiles()]}
+
+
 @app.post(
     "/v1/nodes/enrollment/challenge",
     response_model=EnrollmentChallengeResponse,
@@ -178,6 +185,8 @@ def complete_device_enrollment_endpoint(
     _consume_enrollment_budget(
         connection, request=request, route="complete", limit=20
     )
+    if get_board_profile(body.hardware_profile_id) is None:
+        raise HTTPException(status_code=400, detail="Unsupported hardware profile")
     try:
         pending = complete_device_enrollment(
             connection,

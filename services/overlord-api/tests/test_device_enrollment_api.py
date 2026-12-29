@@ -133,7 +133,7 @@ def test_completion_endpoint_returns_pending_node(client, monkeypatch):
             "invitation_token": "i" * 40,
             "challenge": "c" * 43,
             "signature": "s" * 86,
-            "hardware_profile_id": "esp32-s3-devkit",
+            "hardware_profile_id": "esp32-s3-generic",
             "transport": "wifi",
             "firmware_version": "0.1.0",
         },
@@ -145,7 +145,7 @@ def test_completion_endpoint_returns_pending_node(client, monkeypatch):
         "state": "pending_approval",
         "submitted_at": submitted.isoformat(),
     }
-    assert observed["completion"]["hardware_profile_id"] == "esp32-s3-devkit"
+    assert observed["completion"]["hardware_profile_id"] == "esp32-s3-generic"
     assert observed["completion"]["transport"] == "wifi"
     assert observed["budget"]["route"] == "complete"
     assert observed["budget"]["limit"] == 20
@@ -164,10 +164,44 @@ def test_completion_endpoint_hides_proof_rejection_details(client, monkeypatch):
             "invitation_token": "i" * 40,
             "challenge": "c" * 43,
             "signature": "s" * 86,
-            "hardware_profile_id": "esp32-s3-devkit",
+            "hardware_profile_id": "esp32-s3-generic",
             "transport": "wifi",
         },
     )
     assert response.status_code == 400
     assert response.json()["detail"] == "Invitation or enrollment proof is invalid"
     assert "specific internal reason" not in response.text
+
+
+def test_completion_endpoint_rejects_unknown_hardware_profile_before_service_call(client, monkeypatch):
+    monkeypatch.setattr(main, "consume_request_budget", lambda *a, **k: None)
+    called = False
+
+    def complete(*args, **kwargs):
+        nonlocal called
+        called = True
+        raise AssertionError("enrollment service must not run for unknown profiles")
+
+    monkeypatch.setattr(main, "complete_device_enrollment", complete)
+    response = client.post(
+        "/v1/nodes/enrollment/complete",
+        json={
+            "invitation_token": "i" * 40,
+            "challenge": "c" * 43,
+            "signature": "s" * 86,
+            "hardware_profile_id": "unknown-board-model",
+            "transport": "wifi",
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Unsupported hardware profile"
+    assert called is False
+
+
+def test_hardware_profile_endpoint_lists_supported_profiles(client):
+    response = client.get("/v1/hardware/boards")
+    assert response.status_code == 200
+    profiles = {item["profile_id"]: item for item in response.json()["profiles"]}
+    assert "esp32-s3-generic" in profiles
+    assert profiles["esp32-c6-generic"]["chip_target"] == "esp32c6"
+    assert profiles["esp32-c6-generic"]["radio_capabilities"] == ["wifi-6-2.4ghz", "ble", "ieee-802.15.4"]
