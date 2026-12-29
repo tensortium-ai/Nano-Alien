@@ -101,10 +101,27 @@ async def healthz() -> HealthResponse:
     return HealthResponse()
 
 
+def _database_schema_ready(connection) -> bool:
+    """Return true only after the migration ledger exists in the configured database."""
+    row = connection.execute(
+        "SELECT to_regclass('public.schema_migrations') IS NOT NULL"
+    ).fetchone()
+    return bool(row and row[0])
+
+
+@app.get("/readyz", tags=["operations"])
+def readyz(connection=Depends(database_connection)) -> dict[str, str]:
+    """Readiness probe; requires a reachable database with the schema initialized."""
+    if not _database_schema_ready(connection):
+        raise HTTPException(status_code=503, detail="Database schema is not ready")
+    return {"status": "ready"}
+
+
 @app.get("/v1/overlord/status", response_model=OverlordStatus, tags=["overlord"])
-async def overlord_status() -> OverlordStatus:
-    """Return basic process status. Dependency-aware readiness will be added with DB/MQTT."""
-    return OverlordStatus(status="starting")
+def overlord_status(connection=Depends(database_connection)) -> OverlordStatus:
+    """Report readiness based on database connectivity and migration initialization."""
+    ready = _database_schema_ready(connection)
+    return OverlordStatus(status="ready" if ready else "degraded")
 
 
 @app.post(
