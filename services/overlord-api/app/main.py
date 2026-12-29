@@ -27,6 +27,8 @@ from app.services.device_challenges import (
 )
 from app.services.enrollment import EnrollmentRejected
 from app.services.invitations import issue_invitation, revoke_invitation
+from app.services.nodes import approve_node, list_nodes, get_node, revoke_node
+from app.schemas.nodes import NodeApprovalRequest, NodeApprovalResponse, NodeRevokedResponse
 from app.services.request_limits import (
     RequestLimitExceeded,
     consume_request_budget,
@@ -203,3 +205,38 @@ def complete_device_enrollment_endpoint(
         node_id=pending.node_id,
         submitted_at=pending.submitted_at.isoformat(),
     )
+
+
+@app.get("/v1/nodes", tags=["nodes"])
+def list_enrolled_nodes(actor: str = Depends(require_admin), connection=Depends(database_connection)) -> dict[str, list[dict[str, object]]]:
+    """List enrolled nodes for administrators."""
+    return {"nodes": list_nodes(connection)}
+
+
+@app.get("/v1/nodes/{node_id}", tags=["nodes"])
+def get_enrolled_node(node_id: UUID, actor: str = Depends(require_admin), connection=Depends(database_connection)) -> dict[str, object]:
+    """Return one node and its granted scopes."""
+    node = get_node(connection, node_id=node_id)
+    if node is None:
+        raise HTTPException(status_code=404, detail="Node not found")
+    return node
+
+
+@app.post("/v1/nodes/{node_id}/approve", response_model=NodeApprovalResponse, tags=["nodes"])
+def approve_enrolled_node(node_id: UUID, body: NodeApprovalRequest, actor: str = Depends(require_admin), connection=Depends(database_connection)) -> NodeApprovalResponse:
+    """Approve a pending node and issue a one-time bearer credential."""
+    try:
+        approved = approve_node(connection, node_id=node_id, actor=actor, scopes=body.scopes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if approved is None:
+        raise HTTPException(status_code=409, detail="Node is not pending approval")
+    return NodeApprovalResponse(node_id=approved.node_id, state="active", credential=approved.credential, scopes=list(approved.scopes), approved_at=approved.approved_at)
+
+
+@app.post("/v1/nodes/{node_id}/revoke", response_model=NodeRevokedResponse, tags=["nodes"])
+def revoke_enrolled_node(node_id: UUID, actor: str = Depends(require_admin), connection=Depends(database_connection)) -> NodeRevokedResponse:
+    """Revoke a node and all its bearer credentials atomically."""
+    if not revoke_node(connection, node_id=node_id, actor=actor):
+        raise HTTPException(status_code=404, detail="Node not found or already revoked")
+    return NodeRevokedResponse(node_id=node_id, revoked=True)
