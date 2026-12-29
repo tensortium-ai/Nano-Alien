@@ -4,6 +4,7 @@
 
 #include "esp_flash_encrypt.h"
 #include "esp_secure_boot.h"
+#include "esp_system.h"
 #include "sdkconfig.h"
 
 static const char *configured_chip_target(void)
