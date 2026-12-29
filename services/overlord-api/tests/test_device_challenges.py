@@ -111,7 +111,7 @@ def test_challenge_issue_stores_digest_not_raw_value_and_binds_invitation_key():
     issued = issue_device_challenge(conn, invitation_token=token, public_key=key, now=now)
 
     raw = base64.urlsafe_b64decode(issued.challenge + "==")
-    insert = conn.statements[1][1]
+    insert = conn.statements[2][1]
     assert issued.expires_at == now + CHALLENGE_TTL
     assert insert[0] == hashlib.sha256(raw).hexdigest()
     assert issued.challenge not in str(insert)

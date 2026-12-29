@@ -68,7 +68,7 @@ def test_issue_invitation_persists_only_digest_and_audits():
     assert insert_params[0] == hash_invitation_token(issued.token)
     assert issued.token not in insert_params
     assert insert_params[1:] == ("bootstrap-admin", now, issued.expires_at)
-    assert "INVITATION.CREATED" in connection.statements[1][0]
+    assert connection.statements[1][1][1] == "INVITATION.CREATED"
     assert connection.committed
     assert not connection.rolled_back
 
@@ -112,7 +112,7 @@ def test_revoke_invitation_updates_and_audits_atomically():
     assert "UPDATE node_invitations" in update_query
     assert "consumed_at IS NULL" in update_query
     assert update_params == (invitation_id,)
-    assert "INVITATION.REVOKED" in connection.statements[1][0]
+    assert connection.statements[1][1][1] == "INVITATION.REVOKED"
     assert connection.statements[1][1][:3] == ("admin", "INVITATION.REVOKED", invitation_id)
     assert connection.committed
     assert not connection.rolled_back
