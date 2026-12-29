@@ -199,6 +199,31 @@ def test_admin_approval_issues_hashed_one_time_credential_and_revokes_it(enrollm
     assert replacement != approved.credential
     assert authenticate_node_credential(enrollment_db, approved.credential) is None
     assert authenticate_node_credential(enrollment_db, replacement) == pending.node_id
+    from app.services.nodes import list_node_credentials, revoke_node_credential
+
+    credential_inventory = list_node_credentials(enrollment_db, node_id=pending.node_id)
+    assert credential_inventory is not None
+    assert len(credential_inventory) == 2
+    assert all("credential_digest" not in item for item in credential_inventory)
+    replacement_record = next(
+        item for item in credential_inventory
+        if item["active"] and item["credential_id"]
+    )
+    assert revoke_node_credential(
+        enrollment_db,
+        node_id=pending.node_id,
+        credential_id=__import__("uuid").UUID(replacement_record["credential_id"]),
+        actor="bootstrap-admin",
+        now=datetime(2026, 12, 29, 12, 3, tzinfo=timezone.utc),
+    )
+    assert authenticate_node_credential(enrollment_db, replacement) is None
+    assert not revoke_node_credential(
+        enrollment_db,
+        node_id=pending.node_id,
+        credential_id=__import__("uuid").UUID(replacement_record["credential_id"]),
+        actor="bootstrap-admin",
+        now=datetime(2026, 12, 29, 12, 4, tzinfo=timezone.utc),
+    )
     replacement_digest = hashlib.sha256(replacement.encode("ascii")).hexdigest()
     assert enrollment_db.execute(
         "SELECT count(*) FROM node_credentials WHERE node_id = %s AND credential_digest = %s",
