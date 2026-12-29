@@ -210,8 +210,6 @@ def test_approval_rejects_unknown_scope_without_writes(enrollment_db):
 
     now = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
     invitation = issue_invitation(enrollment_db, created_by="integration-test", lifetime_minutes=60, now=now)
-    _, public = _keypair()
-    issued = issue_device_challenge(enrollment_db, invitation_token=invitation.token, public_key=public, now=now)
     # A valid enrollment is required to create the pending node.
     private, public = _keypair()
     issued = issue_device_challenge(enrollment_db, invitation_token=invitation.token, public_key=public, now=now)
