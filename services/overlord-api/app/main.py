@@ -27,7 +27,7 @@ from app.services.device_challenges import (
 )
 from app.services.enrollment import EnrollmentRejected
 from app.services.invitations import issue_invitation, revoke_invitation
-from app.services.nodes import approve_node, list_nodes, get_node, revoke_node, authenticate_node_credential, heartbeat_node, get_node_self, rotate_node_credential
+from app.services.nodes import approve_node, list_nodes, get_node, revoke_node, authenticate_node_credential, heartbeat_node, get_node_self, rotate_node_credential, list_node_credentials, revoke_node_credential
 from app.schemas.nodes import NodeApprovalRequest, NodeApprovalResponse, NodeRevokedResponse, NodeCredentialRotatedResponse
 from app.schemas.node_runtime import NodeHeartbeatRequest
 from app.services.request_limits import (
@@ -301,6 +301,34 @@ def read_own_node(
         raise HTTPException(status_code=403, detail="Node does not have self-read permission")
     return node
 
+
+
+@app.get("/v1/nodes/{node_id}/credentials", tags=["nodes"])
+def list_enrolled_node_credentials(
+    node_id: UUID,
+    actor: str = Depends(require_admin),
+    connection=Depends(database_connection),
+) -> dict[str, list[dict[str, object]]]:
+    """List credential lifecycle metadata without exposing credential secrets or digests."""
+    credentials = list_node_credentials(connection, node_id=node_id)
+    if credentials is None:
+        raise HTTPException(status_code=404, detail="Node not found")
+    return {"credentials": credentials}
+
+
+@app.post("/v1/nodes/{node_id}/credentials/{credential_id}/revoke", tags=["nodes"])
+def revoke_enrolled_node_credential(
+    node_id: UUID,
+    credential_id: UUID,
+    actor: str = Depends(require_admin),
+    connection=Depends(database_connection),
+) -> dict[str, object]:
+    """Revoke one credential while leaving other credentials for the node intact."""
+    if not revoke_node_credential(
+        connection, node_id=node_id, credential_id=credential_id, actor=actor
+    ):
+        raise HTTPException(status_code=404, detail="Credential not found or no longer revocable")
+    return {"node_id": str(node_id), "credential_id": str(credential_id), "revoked": True}
 
 
 @app.post(
