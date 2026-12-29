@@ -1,0 +1,15 @@
+menu "Nano Alien DRONE"
+
+config NANO_ALIEN_DEVICE_ROLE
+    string "Device role"
+    default "DRONE"
+    help
+        Runtime role identifier reported by this firmware.
+
+config NANO_ALIEN_FIRMWARE_CHANNEL
+    string "Firmware channel"
+    default "development"
+    help
+        Release channel label. This does not enable automatic updates.
+
+endmenu

@@ -1,0 +1,64 @@
+#include <inttypes.h>
+#include <stdlib.h>
+
+#include "esp_app_desc.h"
+#include "esp_err.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "nvs_flash.h"
+
+#include "nano_alien_platform.h"
+
+static const char *TAG = "nano-alien-drone";
+
+static void log_boot_report(void)
+{
+    const esp_app_desc_t *app = esp_app_get_description();
+    nano_alien_platform_info_t platform = {0};
+    esp_err_t err = nano_alien_platform_get_info(&platform);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Unable to read platform identity: %s", esp_err_to_name(err));
+        return;
+    }
+
+    ESP_LOGI(TAG, "Nano Alien DRONE boot");
+    ESP_LOGI(TAG, "Firmware: %s (%s)", app->version, app->project_name);
+    ESP_LOGI(TAG, "ESP-IDF: %s", app->idf_ver);
+    ESP_LOGI(TAG, "Role/channel: %s/%s", platform.device_role, platform.firmware_channel);
+    ESP_LOGI(TAG, "Chip target: %s, revision: %" PRIu32 ", cores: %" PRIu32,
+             platform.chip_target, platform.chip_revision, platform.cpu_core_count);
+    ESP_LOGI(TAG, "Firmware ABI: %s", platform.firmware_abi);
+    ESP_LOGI(TAG, "Secure boot: %s; flash encryption: %s",
+             platform.secure_boot_enabled ? "enabled" : "disabled",
+             platform.flash_encryption_enabled ? "enabled" : "disabled");
+    ESP_LOGW(TAG, "No carrier-board profile is assigned; peripheral activation remains disabled");
+}
+
+void app_main(void)
+{
+    ESP_LOGI(TAG, "Starting Nano Alien DRONE runtime");
+
+    /*
+     * Fail closed if NVS is unavailable. Do not erase NVS automatically:
+     * that could destroy device identity or credentials during recovery.
+     */
+    esp_err_t nvs_err = nvs_flash_init();
+    if (nvs_err != ESP_OK) {
+        ESP_LOGE(TAG, "NVS initialization failed: %s", esp_err_to_name(nvs_err));
+        ESP_LOGE(TAG, "Recovery requires an explicit, operator-approved procedure");
+        abort();
+    }
+
+    log_boot_report();
+
+    /*
+     * Safe foundation only: no network joins, enrollment, peripheral drivers,
+     * OTA, or destructive provisioning actions occur until those subsystems
+     * have explicit board policy and authenticated configuration.
+     */
+    for (;;) {
+        ESP_LOGI(TAG, "DRONE runtime alive; awaiting authenticated provisioning");
+        vTaskDelay(pdMS_TO_TICKS(30000));
+    }
+}

@@ -37,13 +37,15 @@ The initial system is a **modular monolith**, not microservices.
 - Firmware: ESP-IDF, FreeRTOS, C/C++
 - Deployment: Docker Compose
 
-See [architecture overview](docs/architecture/overview.md) and [hardware profiles](docs/architecture/hardware-profiles.md).
+See [architecture overview](docs/architecture/overview.md), [hardware profiles](docs/architecture/hardware-profiles.md), and the [DRONE firmware runtime](docs/firmware/drone-runtime.md).
 
 ## Current implementation
 
 Implemented: Overlord API foundation, PostgreSQL migrations, invitation-backed enrollment, Ed25519 proof-of-possession, administrator node approval/revocation, scoped device credentials, heartbeat and self-profile endpoints, credential rotation, generic ESP32-family hardware profiles, signed firmware manifest publication/retrieval, and automated API tests.
 
-Still in development: website/PWA, production ESP-IDF firmware builds and artifact hosting, device-side manifest verification, USB flashing, full OTA workflow, and production deployment hardening. Do not treat this repository as a production-ready device-management service.
+The first ESP-IDF DRONE runtime now boots safely, reports silicon/security state, and is built in CI for ESP32, ESP32-S2, ESP32-S3, ESP32-C3, and ESP32-C6. It intentionally remains offline and does not enroll or flash updates yet.
+
+Still in development: website/PWA, exact carrier-board profiles, authenticated network provisioning/enrollment, device-side manifest verification, production ESP-IDF artifact publishing, USB flashing, full OTA workflow, and production deployment hardening. Do not treat this repository as a production-ready device-management service.
 
 ## Getting started
 
@@ -96,7 +98,7 @@ Firmware releases must come from reproducible ESP-IDF builds. The Overlord now p
 
 - `services/overlord-api/` — API, services, schemas, migrations, tests
 - `apps/web/` — planned website and PWA
-- `firmware/esp-idf/` — planned ESP32-family firmware
+- `firmware/esp-idf/` — ESP32-family DRONE firmware project
 - `hardware/boards/` — board profile assets
 - `docs/` — architecture, operations, flashing, OTA, troubleshooting
 - `deploy/` — Linux deployment assets
