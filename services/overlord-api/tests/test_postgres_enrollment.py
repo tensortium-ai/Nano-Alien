@@ -190,6 +190,23 @@ def test_admin_approval_issues_hashed_one_time_credential_and_revokes_it(enrollm
     assert authenticate_node_credential(enrollment_db, "wrong-token") is None
     assert enrollment_db.execute("SELECT state FROM nodes WHERE id = %s", (pending.node_id,)).fetchone() == ("active",)
     assert enrollment_db.execute("SELECT count(*) FROM node_scopes WHERE node_id = %s", (pending.node_id,)).fetchone() == (2,)
+    from app.services.nodes import heartbeat_node, get_node_self
+
+    heartbeat = heartbeat_node(
+        enrollment_db,
+        node_id=pending.node_id,
+        firmware_version="0.2.0",
+        transport="wifi",
+        now=datetime(2026, 12, 29, 12, 1, tzinfo=timezone.utc),
+    )
+    assert heartbeat is not None
+    assert heartbeat["firmware_version"] == "0.2.0"
+    assert heartbeat["transport"] == "wifi"
+    assert heartbeat["last_seen_at"] == datetime(2026, 12, 29, 12, 1, tzinfo=timezone.utc)
+    own_profile = get_node_self(enrollment_db, node_id=pending.node_id)
+    assert own_profile is not None
+    assert own_profile["node_id"] == str(pending.node_id)
+    assert own_profile["state"] == "active"
     assert enrollment_db.execute(
         "SELECT count(*) FROM security_audit_events WHERE subject_id = %s AND event_type = 'NODE.APPROVED'",
         (pending.node_id,),

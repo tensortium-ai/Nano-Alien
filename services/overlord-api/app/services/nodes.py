@@ -92,3 +92,56 @@ def authenticate_node_credential(connection: Any, token: str) -> UUID | None:
                 return None
             cursor.execute("UPDATE node_credentials SET last_used_at = now() WHERE credential_digest = %s", (digest,))
             return row[0]
+
+
+def heartbeat_node(
+    connection: Any, *, node_id: UUID,
+    firmware_version: str | None = None, transport: str | None = None,
+    now: datetime | None = None,
+) -> dict[str, object] | None:
+    """Update liveness only when the active node has the heartbeat scope."""
+    observed_at = now or datetime.now(timezone.utc)
+    if observed_at.tzinfo is None or observed_at.utcoffset() is None:
+        raise ValueError("now must be timezone-aware")
+    with connection.transaction():
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT state FROM nodes WHERE id = %s FOR UPDATE", (node_id,))
+            row = cursor.fetchone()
+            if row is None or row[0] != "active":
+                return None
+            cursor.execute(
+                "SELECT 1 FROM node_scopes WHERE node_id = %s AND scope = 'node:heartbeat'",
+                (node_id,),
+            )
+            if cursor.fetchone() is None:
+                return None
+            cursor.execute(
+                """UPDATE nodes SET last_seen_at = %s,
+                       firmware_version = COALESCE(%s, firmware_version),
+                       transport = COALESCE(%s, transport)
+                   WHERE id = %s
+                   RETURNING id, state, last_seen_at, firmware_version, transport""",
+                (observed_at, firmware_version, transport, node_id),
+            )
+            updated = cursor.fetchone()
+    return {"node_id": str(updated[0]), "state": updated[1],
+            "last_seen_at": updated[2], "firmware_version": updated[3],
+            "transport": updated[4]}
+
+
+def get_node_self(connection: Any, *, node_id: UUID) -> dict[str, object] | None:
+    """Read the node's own minimal profile, gated by its self-read scope."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """SELECT n.id, n.hardware_profile_id, n.state, n.transport,
+                      n.firmware_version, n.created_at, n.approved_at, n.last_seen_at,
+                      EXISTS (SELECT 1 FROM node_scopes s
+                              WHERE s.node_id = n.id AND s.scope = 'node:read:self')
+               FROM nodes n WHERE n.id = %s""", (node_id,),
+        )
+        row = cursor.fetchone()
+    if row is None or not row[8] or row[2] != "active":
+        return None
+    return {"node_id": str(row[0]), "hardware_profile_id": row[1],
+            "state": row[2], "transport": row[3], "firmware_version": row[4],
+            "created_at": row[5], "approved_at": row[6], "last_seen_at": row[7]}
