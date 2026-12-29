@@ -1,19 +1,35 @@
-import os
+import base64
+import binascii
 from datetime import datetime, timezone
 from typing import Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from app.db import database_connection
+from app.schemas.device_enrollment import (
+    EnrollmentChallengeRequest,
+    EnrollmentChallengeResponse,
+    EnrollmentCompleteRequest,
+    EnrollmentPendingResponse,
+)
 from app.schemas.invitations import (
     InvitationCreateRequest,
     InvitationCreatedResponse,
     InvitationRevokedResponse,
 )
 from app.security.admin import require_admin
+from app.services.device_challenges import (
+    issue_device_challenge,
+    complete_device_enrollment,
+)
+from app.services.enrollment import EnrollmentRejected
 from app.services.invitations import issue_invitation, revoke_invitation
+from app.services.request_limits import (
+    RequestLimitExceeded,
+    consume_request_budget,
+)
 
 app = FastAPI(
     title="Nano Alien Overlord API",
@@ -31,6 +47,34 @@ class OverlordStatus(BaseModel):
     role: Literal["OVERLORD"] = "OVERLORD"
     status: Literal["starting", "ready", "degraded"] = "starting"
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+def _client_address(request: Request) -> str:
+    # Do not trust X-Forwarded-For until explicit trusted-proxy support exists.
+    if request.client is None or not request.client.host:
+        raise HTTPException(status_code=503, detail="Enrollment service unavailable")
+    return request.client.host
+
+
+def _consume_enrollment_budget(
+    connection,
+    *,
+    request: Request,
+    route: str,
+    limit: int,
+) -> None:
+    try:
+        consume_request_budget(
+            connection,
+            client_address=_client_address(request),
+            route=route,
+            limit=limit,
+            window_seconds=900,
+        )
+    except RequestLimitExceeded as exc:
+        raise HTTPException(status_code=429, detail="Enrollment request limit exceeded") from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Enrollment service unavailable") from exc
 
 
 @app.get("/healthz", response_model=HealthResponse, tags=["operations"])
@@ -83,3 +127,70 @@ def revoke_invitation_endpoint(
     if not revoked:
         raise HTTPException(status_code=404, detail="Invitation not found or no longer revocable")
     return InvitationRevokedResponse(invitation_id=invitation_id, revoked=True)
+
+
+@app.post(
+    "/v1/nodes/enrollment/challenge",
+    response_model=EnrollmentChallengeResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["device enrollment"],
+)
+def create_device_enrollment_challenge(
+    body: EnrollmentChallengeRequest,
+    request: Request,
+    connection=Depends(database_connection),
+) -> EnrollmentChallengeResponse:
+    """Issue a short-lived challenge bound to the invitation and device public key."""
+    _consume_enrollment_budget(
+        connection, request=request, route="challenge", limit=10
+    )
+    try:
+        encoded = body.public_key + "=" * (-len(body.public_key) % 4)
+        public_key = base64.b64decode(encoded, altchars=b"-_", validate=True)
+        if len(public_key) != 32:
+            raise ValueError("wrong public key length")
+        issued = issue_device_challenge(
+            connection,
+            invitation_token=body.invitation_token,
+            public_key=public_key,
+        )
+    except (ValueError, binascii.Error, EnrollmentRejected) as exc:
+        raise HTTPException(status_code=400, detail="Invitation or enrollment proof is invalid") from exc
+    return EnrollmentChallengeResponse(
+        challenge_id=issued.challenge_id,
+        challenge=issued.challenge,
+        expires_at=issued.expires_at.isoformat(),
+    )
+
+
+@app.post(
+    "/v1/nodes/enrollment/complete",
+    response_model=EnrollmentPendingResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["device enrollment"],
+)
+def complete_device_enrollment_endpoint(
+    body: EnrollmentCompleteRequest,
+    request: Request,
+    connection=Depends(database_connection),
+) -> EnrollmentPendingResponse:
+    """Verify device proof and create a node awaiting administrator approval."""
+    _consume_enrollment_budget(
+        connection, request=request, route="complete", limit=20
+    )
+    try:
+        pending = complete_device_enrollment(
+            connection,
+            invitation_token=body.invitation_token,
+            challenge=body.challenge,
+            signature=body.signature,
+            hardware_profile_id=body.hardware_profile_id,
+            transport=body.transport,
+            firmware_version=body.firmware_version,
+        )
+    except EnrollmentRejected as exc:
+        raise HTTPException(status_code=400, detail="Invitation or enrollment proof is invalid") from exc
+    return EnrollmentPendingResponse(
+        node_id=pending.node_id,
+        submitted_at=pending.submitted_at.isoformat(),
+    )
