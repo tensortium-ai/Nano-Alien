@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from app.db import database_connection
+from app.firmware_api import router as firmware_router
 from app.hardware.profiles import get_board_profile, list_board_profiles
 from app.schemas.device_enrollment import (
     EnrollmentChallengeRequest,
@@ -40,6 +41,7 @@ app = FastAPI(
     version="0.1.0",
     summary="Control-plane API for the Nano Alien Hive.",
 )
+app.include_router(firmware_router)
 
 
 class HealthResponse(BaseModel):
