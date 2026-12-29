@@ -47,14 +47,14 @@ These operations require the Overlord administrator bearer token, not a node cre
 - `GET /v1/nodes/{node_id}` — inspect one node and its scopes.
 - `POST /v1/nodes/{node_id}/approve` — approve a pending node and issue its first credential.
 - `POST /v1/nodes/{node_id}/revoke` — revoke the node and its credentials.
-- `POST /v1/nodes/{node_id}/credentials/rotate` — revoke existing credentials and issue a replacement, disclosed once.
+- `GET /v1/nodes/{node_id}/credentials` — list credential IDs and lifecycle timestamps/status (never secret values or digests).\n- `POST /v1/nodes/{node_id}/credentials/{credential_id}/revoke` — revoke one credential without affecting the node's other credentials.\n- `POST /v1/nodes/{node_id}/credentials/rotate` — revoke existing credentials and issue a replacement, disclosed once.
 
 Credential rotation is a security-sensitive recovery action. Update the device's stored credential securely after receiving the response; the old credential is no longer valid. If the response is lost, rotate again rather than attempting to recover the previous secret.
 
 ## Current limitations
 
 - The bootstrap administrator credential is a single operator secret; fine-grained administrator roles are not implemented.
-- Credential expiry and per-credential revocation controls are not yet exposed as dedicated administrator operations.
+- Credential expiry is stored and enforced, but setting expiry during issuance is not yet exposed as an administrator option.
 - Trusted reverse-proxy handling is not configured; the API does not trust client-supplied `X-Forwarded-For`.
 - These endpoints do not yet publish heartbeat events to MQTT or a scheduler.
 - Local safety behavior on a device must not depend on successful heartbeat delivery.
