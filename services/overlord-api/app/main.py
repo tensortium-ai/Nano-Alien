@@ -27,8 +27,9 @@ from app.services.device_challenges import (
 )
 from app.services.enrollment import EnrollmentRejected
 from app.services.invitations import issue_invitation, revoke_invitation
-from app.services.nodes import approve_node, list_nodes, get_node, revoke_node
+from app.services.nodes import approve_node, list_nodes, get_node, revoke_node, authenticate_node_credential, heartbeat_node, get_node_self
 from app.schemas.nodes import NodeApprovalRequest, NodeApprovalResponse, NodeRevokedResponse
+from app.schemas.node_runtime import NodeHeartbeatRequest
 from app.services.request_limits import (
     RequestLimitExceeded,
     consume_request_budget,
@@ -78,6 +79,20 @@ def _consume_enrollment_budget(
         raise HTTPException(status_code=429, detail="Enrollment request limit exceeded") from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail="Enrollment service unavailable") from exc
+
+
+
+def require_node(request: Request, connection=Depends(database_connection)) -> UUID:
+    """Authenticate an approved node using its bearer credential."""
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=401, detail="Invalid node credentials",
+                            headers={"WWW-Authenticate": "Bearer"})
+    node_id = authenticate_node_credential(connection, token)
+    if node_id is None:
+        raise HTTPException(status_code=401, detail="Invalid node credentials",
+                            headers={"WWW-Authenticate": "Bearer"})
+    return node_id
 
 
 @app.get("/healthz", response_model=HealthResponse, tags=["operations"])
@@ -240,3 +255,31 @@ def revoke_enrolled_node(node_id: UUID, actor: str = Depends(require_admin), con
     if not revoke_node(connection, node_id=node_id, actor=actor):
         raise HTTPException(status_code=404, detail="Node not found or already revoked")
     return NodeRevokedResponse(node_id=node_id, revoked=True)
+
+
+@app.post("/v1/nodes/self/heartbeat", tags=["nodes"])
+def node_heartbeat(
+    body: NodeHeartbeatRequest,
+    node_id: UUID = Depends(require_node),
+    connection=Depends(database_connection),
+) -> dict[str, object]:
+    """Record a heartbeat for the authenticated node."""
+    result = heartbeat_node(
+        connection, node_id=node_id,
+        firmware_version=body.firmware_version, transport=body.transport,
+    )
+    if result is None:
+        raise HTTPException(status_code=403, detail="Node does not have heartbeat permission")
+    return result
+
+
+@app.get("/v1/nodes/self/profile", tags=["nodes"])
+def read_own_node(
+    node_id: UUID = Depends(require_node),
+    connection=Depends(database_connection),
+) -> dict[str, object]:
+    """Return only the authenticated node's own profile and granted scopes."""
+    node = get_node_self(connection, node_id=node_id)
+    if node is None:
+        raise HTTPException(status_code=403, detail="Node does not have self-read permission")
+    return node
