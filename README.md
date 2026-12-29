@@ -112,4 +112,4 @@ Nano Alien is under active development. Work is tracked in GitHub issues and pul
 
 ## License
 
-The project owner has not yet selected and published a license. Until one is added, no permission is granted to use, copy, modify, distribute, sublicense, or create derivative works from this repository except where applicable law independently permits it. Public GitHub visibility does not make the code open source.
+**All rights reserved.** Copyright © 2026 Nano Alien. No license is granted to use, copy, modify, publish, distribute, sublicense, or create derivative works from this software or its documentation, except where applicable law independently permits such activity. All rights are reserved by the copyright holder. GitHub visibility does not grant permission to reuse this code.
