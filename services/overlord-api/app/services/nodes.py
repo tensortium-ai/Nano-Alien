@@ -183,3 +183,63 @@ def rotate_node_credential(
                  '{"previous_credentials":"revoked","replacement":"issued","storage":"sha256"}'),
             )
     return raw_credential
+
+
+def list_node_credentials(connection: Any, *, node_id: UUID) -> list[dict[str, object]] | None:
+    """List safe credential metadata for an existing node; never expose digests."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1 FROM nodes WHERE id = %s", (node_id,))
+        if cursor.fetchone() is None:
+            return None
+        cursor.execute(
+            """SELECT id, created_at, expires_at, last_used_at, revoked_at
+               FROM node_credentials WHERE node_id = %s
+               ORDER BY created_at DESC, id""",
+            (node_id,),
+        )
+        rows = cursor.fetchall()
+    return [
+        {
+            "credential_id": str(row[0]),
+            "created_at": row[1],
+            "expires_at": row[2],
+            "last_used_at": row[3],
+            "revoked_at": row[4],
+            "active": row[4] is None and (row[2] is None or row[2] > datetime.now(timezone.utc)),
+        }
+        for row in rows
+    ]
+
+
+def revoke_node_credential(
+    connection: Any, *, node_id: UUID, credential_id: UUID, actor: str,
+    now: datetime | None = None,
+) -> bool:
+    """Revoke one credential without disturbing other credentials on the node."""
+    _actor(actor)
+    revoked_at = now or datetime.now(timezone.utc)
+    if revoked_at.tzinfo is None or revoked_at.utcoffset() is None:
+        raise ValueError("now must be timezone-aware")
+    with connection.transaction():
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT state FROM nodes WHERE id = %s FOR UPDATE", (node_id,))
+            node = cursor.fetchone()
+            if node is None or node[0] == "revoked":
+                return False
+            cursor.execute(
+                """UPDATE node_credentials SET revoked_at = %s
+                   WHERE id = %s AND node_id = %s AND revoked_at IS NULL
+                     AND (expires_at IS NULL OR expires_at > %s)
+                   RETURNING id""",
+                (revoked_at, credential_id, node_id, revoked_at),
+            )
+            if cursor.fetchone() is None:
+                return False
+            cursor.execute(
+                """INSERT INTO security_audit_events
+                   (actor, event_type, subject_id, metadata)
+                   VALUES (%s, %s, %s, %s::jsonb)""",
+                (actor, "NODE.CREDENTIAL.REVOKED", node_id,
+                 '{"credential_id":"' + str(credential_id) + '"}'),
+            )
+    return True
