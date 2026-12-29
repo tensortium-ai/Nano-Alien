@@ -41,9 +41,9 @@ See [architecture overview](docs/architecture/overview.md) and [hardware profile
 
 ## Current implementation
 
-Implemented: Overlord API foundation, PostgreSQL migrations, invitation-backed enrollment, Ed25519 proof-of-possession, administrator node approval/revocation, scoped device credentials, heartbeat and self-profile endpoints, credential rotation, generic ESP32-family hardware profiles, and automated API tests.
+Implemented: Overlord API foundation, PostgreSQL migrations, invitation-backed enrollment, Ed25519 proof-of-possession, administrator node approval/revocation, scoped device credentials, heartbeat and self-profile endpoints, credential rotation, generic ESP32-family hardware profiles, signed firmware manifest publication/retrieval, and automated API tests.
 
-Still in development: website/PWA, production firmware builds, signed firmware release pipeline, full OTA workflow, and production deployment hardening. Do not treat this repository as a production-ready device-management service.
+Still in development: website/PWA, production ESP-IDF firmware builds and artifact hosting, device-side manifest verification, USB flashing, full OTA workflow, and production deployment hardening. Do not treat this repository as a production-ready device-management service.
 
 ## Getting started
 
@@ -88,7 +88,7 @@ Read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 
 Board profiles declare the actual chip target, flash and partition layout, interfaces, radio support, pin/power constraints, and ABI. Generic ESP32-family profiles are conservative and do not imply every board exposes every peripheral.
 
-Firmware releases must come from reproducible ESP-IDF builds. Signed manifests bind artifacts to hashes and compatible board profiles. OTA should support staged rollout, health checks, and rollback. The browser flasher must validate chip and image compatibility and require explicit confirmation.
+Firmware releases must come from reproducible ESP-IDF builds. The Overlord now publishes Ed25519-signed release manifests binding artifacts to hashes and compatible board profiles; see [signed firmware releases](docs/firmware/signed-releases.md). Configure the signing seed only as a runtime secret. The API does not build or host firmware binaries. OTA should support staged rollout, health checks, and rollback. The browser flasher must validate chip and image compatibility and require explicit confirmation.
 
 **No placeholder firmware binaries, guessed flash offsets, or fabricated release signatures belong in a release.**
 
