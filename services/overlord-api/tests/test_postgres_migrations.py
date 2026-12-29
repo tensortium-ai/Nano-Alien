@@ -42,6 +42,7 @@ def test_all_migrations_apply_idempotently_and_enforce_core_constraints(isolated
         "0002_device_enrollment_challenges.sql",
         "0003_enrollment_request_limits.sql",
         "0004_node_credentials.sql",
+        "0005_firmware_releases.sql",
     ]
     assert second == []
 
