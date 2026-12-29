@@ -220,7 +220,7 @@ def test_admin_approval_issues_hashed_one_time_credential_and_revokes_it(enrollm
     assert not revoke_node_credential(
         enrollment_db,
         node_id=pending.node_id,
-        credential_id=__import__("uuid").UUID(replacement_record["credential_id"]),
+        credential_id=UUID(replacement_record["credential_id"]),
         actor="bootstrap-admin",
         now=datetime(2026, 12, 29, 12, 4, tzinfo=timezone.utc),
     )
