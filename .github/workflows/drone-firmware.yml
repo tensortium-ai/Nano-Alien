@@ -16,10 +16,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: drone-firmware-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build all supported ESP32 targets
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
