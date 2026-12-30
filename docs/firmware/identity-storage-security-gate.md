@@ -1,52 +1,53 @@
-# DRONE identity-storage security gate
+# DRONE encrypted identity storage
 
-## Purpose
+## Status and safety gate
 
-The firmware now exposes a fail-closed policy check for future persistent
-identity storage. It is a diagnostic and policy boundary only: it does not
-initialize an encrypted NVS partition, read or write a private key, configure
-Secure Boot, enable flash encryption, burn eFuses, or enable enrollment.
+The firmware now contains an encrypted-NVS identity record implementation,
+but it is **disabled by default** and remains unavailable to all generic
+ESP32-family profiles. No generic profile is eligible for persistent identity.
 
-## Build-time controls
+Storage is permitted only when the existing policy gate confirms an assigned
+exact-board profile, board-security validation, separate NVS-key-protection
+validation, the build feature flag, runtime flash encryption, and runtime
+Secure Boot. These Kconfig values are operator attestations, not proof by
+themselves; they must only be enabled after the physical validation plan in
+[persistent-identity-security-design.md](persistent-identity-security-design.md)
+has passed.
 
-- `CONFIG_NANO_ALIEN_BOARD_PROFILE_ID` identifies the exact carrier-board
-  profile. It defaults to `unassigned`.
-- `CONFIG_NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED` is an explicit
-  operator/build attestation and defaults to `n`.
-- `CONFIG_NANO_ALIEN_NVS_KEY_PROTECTION_VALIDATED` defaults to `n` and
-  requires the board validation option. It attests that the NVS encryption
-  key partition and its protection passed raw-flash extraction and recovery
-  tests.
-- `CONFIG_NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY` defaults to `n` and depends
-  on both validation options.
+## Partition requirements
 
-These settings are not proof of hardware security. A profile may be marked
-validated only after the exact board and silicon revision have passed the
-hardware and provisioning checks in
-[persistent-identity-security-design.md](persistent-identity-security-design.md).
-Do not set the validation option for a generic chip-family profile.
+A board-specific partition table must provide:
 
-## Runtime policy
+- A \`data,nvs_keys\` partition with the configured key-partition label.
+- A separate \`data,nvs\` partition with the configured identity-partition label.
+- Flash-encryption and Secure-Boot configuration validated for the exact
+  carrier board and silicon revision.
 
-`nano_alien_identity_storage_get_policy()` reports the configured profile,
-build-time controls, and observed Secure Boot/flash-encryption state.
-Persistent identity storage is permitted only when all of these conditions
-hold:
+The firmware reads the existing NVS security configuration from the key
+partition and initializes the identity partition with
+\`nvs_flash_secure_init_partition()\`. It never generates, replaces, exports,
+or logs NVS encryption keys. Missing partitions, missing keys, and disabled
+security policy stop the operation. Do not reuse the default application NVS
+partition for the identity namespace.
 
-1. The profile identifier is assigned and is not `unassigned`.
-2. The exact-board security profile is marked validated.
-3. NVS encryption-key protection has separately passed hardware validation.
-4. The persistent-identity feature is enabled at build time.
-5. Runtime flash encryption is enabled.
-6. Runtime Secure Boot is enabled.
+The implementation follows the ESP-IDF 5.4 NVS encryption flow:
+[Espressif NVS encryption guide](https://docs.espressif.com/projects/esp-idf/en/release-v5.4/esp32/api-reference/storage/nvs_encryption.html).
 
-Any missing condition leaves the policy false. This API does not establish
-that NVS encryption keys are provisioned or protected; that must be validated
-by the later storage implementation and physical-board tests.
+## Identity record behavior
 
-## Current status
+- The record is versioned and stores Ed25519 algorithm metadata, a generation,
+  and the public/secret keypair.
+- Creation is first-write-only. If an identity record already exists, create
+ returns an error rather than replacing it.
+- A successful create is committed and read back; the record's metadata and
+  public/secret key consistency are validated before success.
+- Load validates record size, version, algorithm, generation, and keypair
+  consistency before releasing the keypair to the caller.
+- Missing, corrupt, or unsupported records never trigger automatic key
+  regeneration. The caller must wipe RAM key material after use.
+- This initial slice does not implement key rotation, factory reset, backup,
+  recovery, invitation storage, bearer-credential storage, or enrollment.
 
-All generic profiles remain ineligible. The feature defaults off for every
-target. The current boot path remains unchanged with respect to NVS: it uses
-the existing non-destructive initialization behavior and does not store an
-identity. Production enrollment remains disabled.
+All storage calls must be serialized by the commissioning owner. Physical
+power-cut, raw-flash extraction, and recovery tests remain required before
+enabling the feature on any board.
