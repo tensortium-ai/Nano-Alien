@@ -165,13 +165,14 @@ async function fetchFirmware() {
 async function flashDevice() {
   if (!loader || !currentBytes || !currentManifest) throw new Error("Connect a device and verify a release first.");
   const m = currentManifest.manifest;
-  if (!confirm(`Flash Nano Alien ${m.firmware_version} to detected ${detectedChip}? This writes flash starting at 0x0 and replaces existing firmware.`)) return;
+  if (!confirm(`Flash Nano Alien ${m.firmware_version} to detected ${detectedChip}? This writes only the sparse firmware regions and replaces those regions on flash.`)) return;
   setBusy(true);
   try {
     $<HTMLProgressElement>("progress").value = 0; $("progress-value").textContent = "0%"; $("progress-label").textContent = "Writing firmware";
     await loader.writeFlash({
-      fileArray: [{ data: currentBytes, address: 0 }],
-      flashSize: "keep",
+      fileArray: parseIntelHex(new TextDecoder().decode(currentBytes)),
+      flashMode: "dio",
+      flashFreq: "40m",
       eraseAll: false,
       compress: true,
       reportProgress: (_fileIndex: number, written: number, total: number) => {
