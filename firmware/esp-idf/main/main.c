@@ -39,6 +39,8 @@ static void log_boot_report(void)
         ESP_LOGI(TAG, "Board profile: %s; profile validated: %s",
                  identity_policy.board_profile_id,
                  identity_policy.board_security_profile_validated ? "yes" : "no");
+        ESP_LOGI(TAG, "NVS key protection validated: %s",
+                 identity_policy.nvs_key_protection_validated ? "yes" : "no");
         ESP_LOGI(TAG, "Persistent identity feature: %s; storage permitted: %s",
                  identity_policy.persistent_identity_feature_enabled ? "enabled" : "disabled",
                  identity_policy.persistent_identity_storage_permitted ? "yes" : "no");
