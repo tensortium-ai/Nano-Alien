@@ -96,6 +96,102 @@ esp_err_t nano_alien_identity_sign_enrollment(
     return ESP_OK;
 }
 
+esp_err_t nano_alien_identity_encode_public_key(
+    const nano_alien_identity_keypair_t *keypair,
+    char output[NANO_ALIEN_PUBLIC_KEY_B64_BYTES],
+    size_t output_size)
+{
+    if (keypair == NULL || output == NULL ||
+        output_size < NANO_ALIEN_PUBLIC_KEY_B64_BYTES) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    memset(output, 0, output_size);
+    if (sodium_init() < 0 ||
+        sodium_bin2base64(output, output_size,
+                          keypair->public_key, sizeof(keypair->public_key),
+                          sodium_base64_VARIANT_URLSAFE_NO_PADDING) == NULL) {
+        sodium_memzero(output, output_size);
+        return ESP_FAIL;
+    }
+
+    return ESP_OK;
+}
+
+esp_err_t nano_alien_identity_encode_signature(
+    const uint8_t signature[NANO_ALIEN_ED25519_SIGNATURE_BYTES],
+    char output[NANO_ALIEN_SIGNATURE_B64_BYTES],
+    size_t output_size)
+{
+    if (signature == NULL || output == NULL ||
+        output_size < NANO_ALIEN_SIGNATURE_B64_BYTES) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    memset(output, 0, output_size);
+    if (sodium_init() < 0 ||
+        sodium_bin2base64(output, output_size,
+                          signature, NANO_ALIEN_ED25519_SIGNATURE_BYTES,
+                          sodium_base64_VARIANT_URLSAFE_NO_PADDING) == NULL) {
+        sodium_memzero(output, output_size);
+        return ESP_FAIL;
+    }
+
+    return ESP_OK;
+}
+
+esp_err_t nano_alien_identity_decode_challenge(
+    const char *challenge_b64,
+    uint8_t challenge[NANO_ALIEN_ENROLLMENT_CHALLENGE_BYTES])
+{
+    if (challenge_b64 == NULL || challenge == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    sodium_memzero(challenge, NANO_ALIEN_ENROLLMENT_CHALLENGE_BYTES);
+    const size_t encoded_length = strnlen(
+        challenge_b64, NANO_ALIEN_CHALLENGE_B64_BYTES);
+    if (encoded_length != NANO_ALIEN_CHALLENGE_B64_BYTES - 1) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    if (sodium_init() < 0) {
+        return ESP_FAIL;
+    }
+
+    size_t decoded_length = 0;
+    const char *end = NULL;
+    const int result = sodium_base642bin(
+        challenge,
+        NANO_ALIEN_ENROLLMENT_CHALLENGE_BYTES,
+        challenge_b64,
+        encoded_length,
+        NULL,
+        &decoded_length,
+        &end,
+        sodium_base64_VARIANT_URLSAFE_NO_PADDING);
+
+    if (result != 0 || decoded_length != NANO_ALIEN_ENROLLMENT_CHALLENGE_BYTES ||
+        end != challenge_b64 + encoded_length) {
+        sodium_memzero(challenge, NANO_ALIEN_ENROLLMENT_CHALLENGE_BYTES);
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    /* Require the exact canonical, unpadded URL-safe representation. */
+    char canonical[NANO_ALIEN_CHALLENGE_B64_BYTES];
+    if (sodium_bin2base64(
+            canonical, sizeof(canonical), challenge, decoded_length,
+            sodium_base64_VARIANT_URLSAFE_NO_PADDING) == NULL ||
+        sodium_memcmp(canonical, challenge_b64, encoded_length) != 0) {
+        sodium_memzero(canonical, sizeof(canonical));
+        sodium_memzero(challenge, NANO_ALIEN_ENROLLMENT_CHALLENGE_BYTES);
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    sodium_memzero(canonical, sizeof(canonical));
+    return ESP_OK;
+}
+
 void nano_alien_identity_clear(nano_alien_identity_keypair_t *keypair)
 {
     if (keypair != NULL) {
