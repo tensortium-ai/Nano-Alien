@@ -1,7 +1,10 @@
 #include "nano_alien_enrollment.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
+
+#include <sodium.h>
 
 #include "cJSON.h"
 #include "esp_http_client.h"
@@ -119,6 +122,16 @@ static esp_err_t post_json(
     return ESP_OK;
 }
 
+static void secure_delete_request(cJSON *request)
+{
+    if (request == NULL) return;
+    cJSON *token = cJSON_GetObjectItemCaseSensitive(request, "invitation_token");
+    if (cJSON_IsString(token) && token->valuestring != NULL) {
+        sodium_memzero(token->valuestring, strlen(token->valuestring));
+    }
+    cJSON_Delete(request);
+}
+
 static cJSON *make_challenge_request(
     const char *invitation_token, const char *public_key_b64)
 {
@@ -228,11 +241,12 @@ esp_err_t nano_alien_enrollment_submit(
     sodium_memzero(public_key_b64, sizeof(public_key_b64));
     if (challenge_request == NULL) return ESP_ERR_NO_MEM;
     char *challenge_body = cJSON_PrintUnformatted(challenge_request);
-    cJSON_Delete(challenge_request);
+    secure_delete_request(challenge_request);
     if (challenge_body == NULL) return ESP_ERR_NO_MEM;
 
     response_buffer_t challenge_response = {0};
     err = post_json(challenge_url, root_ca_pem, challenge_body, &challenge_response);
+    sodium_memzero(challenge_body, strlen(challenge_body));
     cJSON_free(challenge_body);
     if (err != ESP_OK) {
         sodium_memzero(&challenge_response, sizeof(challenge_response));
@@ -259,8 +273,8 @@ esp_err_t nano_alien_enrollment_submit(
     }
     sodium_memzero(challenge, sizeof(challenge));
     sodium_memzero(signature, sizeof(signature));
-    sodium_memzero(challenge_b64, sizeof(challenge_b64));
     if (err != ESP_OK) {
+        sodium_memzero(challenge_b64, sizeof(challenge_b64));
         sodium_memzero(signature_b64, sizeof(signature_b64));
         return err;
     }
@@ -271,11 +285,13 @@ esp_err_t nano_alien_enrollment_submit(
     sodium_memzero(signature_b64, sizeof(signature_b64));
     if (complete_request == NULL) return ESP_ERR_NO_MEM;
     char *complete_body = cJSON_PrintUnformatted(complete_request);
-    cJSON_Delete(complete_request);
+    secure_delete_request(complete_request);
+    sodium_memzero(challenge_b64, sizeof(challenge_b64));
     if (complete_body == NULL) return ESP_ERR_NO_MEM;
 
     response_buffer_t complete_response = {0};
     err = post_json(complete_url, root_ca_pem, complete_body, &complete_response);
+    sodium_memzero(complete_body, strlen(complete_body));
     cJSON_free(complete_body);
     if (err == ESP_OK) {
         err = read_json_string(&complete_response, "node_id",
