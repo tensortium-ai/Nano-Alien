@@ -11,6 +11,7 @@ extern "C" {
 typedef struct {
     const char *board_profile_id;
     bool board_security_profile_validated;
+    bool nvs_key_protection_validated;
     bool persistent_identity_feature_enabled;
     bool flash_encryption_enabled;
     bool secure_boot_enabled;
