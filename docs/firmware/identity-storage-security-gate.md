@@ -23,8 +23,9 @@ A board-specific partition table must provide:
 - Flash-encryption and Secure-Boot configuration validated for the exact
   carrier board and silicon revision.
 
-The firmware reads the existing NVS security configuration from the key
-partition and initializes the identity partition with
+The firmware requires the key partition to carry ESP-IDF's flash-encryption
+partition flag, reads the existing NVS security configuration from that key
+partition, and initializes the identity partition with
 `nvs_flash_secure_init_partition()`. It never generates, replaces, exports,
 or logs NVS encryption keys. Missing partitions, missing keys, and disabled
 security policy stop the operation. Do not reuse the default application NVS
