@@ -216,9 +216,12 @@ esp_err_t nano_alien_enrollment_submit(
         invitation_token, NANO_ALIEN_INVITATION_TOKEN_MAX_BYTES + 1);
     const size_t profile_length = strnlen(hardware_profile_id, 101);
     const char *transport_value = transport_name(transport);
+    const size_t firmware_length = firmware_version != NULL
+        ? strnlen(firmware_version, 81) : 0;
     if (token_length < 32 || token_length > NANO_ALIEN_INVITATION_TOKEN_MAX_BYTES ||
         profile_length == 0 || profile_length > 100 || transport_value == NULL ||
-        (firmware_version != NULL && strnlen(firmware_version, 81) > 80)) {
+        (firmware_version != NULL &&
+         (firmware_length == 0 || firmware_length > 80))) {
         return ESP_ERR_INVALID_ARG;
     }
     out_pending_node_id[0] = '\0';
@@ -295,8 +298,16 @@ esp_err_t nano_alien_enrollment_submit(
     sodium_memzero(complete_body, strlen(complete_body));
     cJSON_free(complete_body);
     if (err == ESP_OK) {
-        err = read_json_string(&complete_response, "node_id",
-                               out_pending_node_id, out_pending_node_id_size);
+        char state[32] = {0};
+        err = read_json_string(&complete_response, "state", state, sizeof(state));
+        if (err == ESP_OK && strcmp(state, "pending_approval") != 0) {
+            err = ESP_ERR_INVALID_RESPONSE;
+        }
+        sodium_memzero(state, sizeof(state));
+        if (err == ESP_OK) {
+            err = read_json_string(&complete_response, "node_id",
+                                   out_pending_node_id, out_pending_node_id_size);
+        }
     }
     sodium_memzero(&complete_response, sizeof(complete_response));
     if (err != ESP_OK) out_pending_node_id[0] = '\0';
