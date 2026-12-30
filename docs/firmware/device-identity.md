@@ -58,6 +58,15 @@ node pending administrator approval; a valid signature does not itself grant
 trust. The DRONE currently has no network provisioning, TLS client, enrollment
 state machine, or persistent identity.
 
+## Persistent identity design gate
+
+The security requirements and lifecycle design for persistent key storage are
+specified in [DRONE persistent identity: security design](persistent-identity-security-design.md).
+The design explicitly keeps generic chip-family profiles ineligible until an
+exact carrier-board security configuration has been validated. It is not an
+implementation claim; production enrollment remains disabled until the gates
+are met.
+
 ## Next integration steps
 
 - Select and validate encrypted NVS/key-protection configuration for actual
