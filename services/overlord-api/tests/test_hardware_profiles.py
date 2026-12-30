@@ -26,3 +26,13 @@ def test_silicon_specific_radio_capabilities_are_distinct():
     assert classic is not None and "bluetooth-classic" in classic.radio_capabilities
     assert c6 is not None and "ieee-802.15.4" in c6.radio_capabilities
     assert "bluetooth-classic" not in c6.radio_capabilities
+
+
+def test_generic_profiles_fail_closed_for_persistent_identity_security():
+    for profile in list_board_profiles():
+        public = profile.public_dict()
+        assert public["board_security_profile_validated"] is False
+        assert public["nvs_key_protection_validated"] is False
+        assert public["secure_boot_required"] is True
+        assert public["flash_encryption_required"] is True
+        assert public["persistent_identity_storage_allowed"] is False
