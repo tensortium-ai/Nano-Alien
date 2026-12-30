@@ -2,9 +2,9 @@
 
 #include <string.h>
 
-#include "crypto_hash_sha256.h"
-#include "crypto_sign.h"
-#include "sodium.h"
+#include <sodium/crypto_hash_sha256.h>
+#include <sodium/crypto_sign.h>
+#include <sodium.h>
 
 static const uint8_t ENROLLMENT_DOMAIN[] = "NANO-ALIEN-DEVICE-ENROLLMENT-V1";
 
