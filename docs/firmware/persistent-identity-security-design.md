@@ -154,7 +154,7 @@ dumps, or compromised firmware.
 - Review of ESP-IDF version-specific behavior and vendor documentation for
   every supported target.
 
-## Implementation sequence
+The firmware-side fail-closed policy and build-time controls are documented in\n[identity-storage-security-gate.md](identity-storage-security-gate.md).\n\n## Implementation sequence
 
 1. Add explicit security capability fields to exact board profiles and keep
    generic profiles ineligible.
