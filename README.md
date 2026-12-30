@@ -45,6 +45,8 @@ Implemented: Overlord API foundation, PostgreSQL migrations, invitation-backed e
 
 The first ESP-IDF DRONE runtime now boots safely, reports silicon/security state, and is built in CI for ESP32, ESP32-S2, ESP32-S3, ESP32-C3, and ESP32-C6. It intentionally remains offline and does not enroll or flash updates yet.
 
+The firmware source also contains a fail-closed encrypted-NVS identity-storage module, but its feature flag defaults off and the boot path does not invoke it. Exact board/partition provisioning and hardware security validation are still required. A separate [HTTPS enrollment client PR](https://github.com/tensortium-ai/Nano-Alien/pull/10) is in progress; it is not yet an end-to-end provisioning or credential lifecycle.
+
 Still in development: website/PWA, exact carrier-board profiles, authenticated network provisioning/enrollment, device-side manifest verification, production ESP-IDF artifact publishing, USB flashing, full OTA workflow, and production deployment hardening. Do not treat this repository as a production-ready device-management service.
 
 ## Launch readiness and projected schedule
@@ -73,9 +75,9 @@ The plan targets an **Android-installable web PWA and one qualified ESP32 carrie
 The following items must be completed and verified before the controlled pilot is called launch-ready:
 
 - [ ] **Hardware qualification:** choose the exact first carrier board and revision; validate flash size, partition table, PSRAM/peripherals, radios, pinout, power limits, and recovery interface. Generic silicon-family profiles are not production board profiles.
-- [ ] **Device key storage:** implement encrypted NVS/key protection for the qualified board; validate Secure Boot and flash encryption settings and manufacturing/provisioning procedures. The current firmware security gate is policy-only; persistent identity is not implemented.
+- [ ] **Device key storage:** finish and validate the existing fail-closed encrypted-NVS identity-storage module for the qualified board; supply and verify the board-specific NVS key and identity partitions, Secure Boot/flash-encryption configuration, manufacturing/provisioning procedures, and hardware tests. The module is disabled by default and is not yet called by the boot or commissioning flow; its presence in source is not proof that the board is securely provisioned.
 - [ ] **Provisioning and connectivity:** implement supported BLE/Wi-Fi provisioning, TLS server authentication, reconnect/backoff, secure credential delivery, and safe behavior during network outages.
-- [ ] **Firmware enrollment client:** connect the existing DRONE Ed25519 proof and wire codec to the Overlord challenge/enrollment API; implement pending/approved states, credential storage, heartbeat, rotation, and revocation.
+- [ ] **Firmware enrollment integration:** complete and integrate the open [DRONE HTTPS enrollment client PR](https://github.com/tensortium-ai/Nano-Alien/pull/10), then add the commissioning/provisioning caller and lifecycle handling. The client PR is a bounded HTTPS proof-of-possession building block only: it does not configure Wi-Fi/BLE, persist the pending node ID, deliver the post-approval bearer credential, or send heartbeats. Complete those handoffs with secure storage, retry/expiry handling, heartbeat, rotation, and revocation.
 - [ ] **Firmware release pipeline:** build and retain actual ESP-IDF binaries for the qualified board/profile; bind each artifact to a hash, size, ABI, chip, and partition layout; publish signed release metadata from protected signing infrastructure.
 - [ ] **On-device update trust:** implement signature and compatibility verification on DRONE, HTTPS OTA, staged rollout controls, health checks, rollback, and anti-rollback decisions appropriate to the chip.
 - [ ] **USB flasher and recovery:** build the browser serial workflow and document supported browsers, secure contexts, permissions, recovery, and non-Web-Serial alternatives.
