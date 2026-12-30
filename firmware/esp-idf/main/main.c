@@ -9,6 +9,7 @@
 #include "nvs_flash.h"
 
 #include "nano_alien_platform.h"
+#include "nano_alien_identity_storage.h"
 
 static const char *TAG = "nano-alien-drone";
 
@@ -32,6 +33,18 @@ static void log_boot_report(void)
     ESP_LOGI(TAG, "Secure boot: %s; flash encryption: %s",
              platform.secure_boot_enabled ? "enabled" : "disabled",
              platform.flash_encryption_enabled ? "enabled" : "disabled");
+    nano_alien_identity_storage_policy_t identity_policy = {0};
+    err = nano_alien_identity_storage_get_policy(&identity_policy);
+    if (err == ESP_OK) {
+        ESP_LOGI(TAG, "Board profile: %s; profile validated: %s",
+                 identity_policy.board_profile_id,
+                 identity_policy.board_security_profile_validated ? "yes" : "no");
+        ESP_LOGI(TAG, "Persistent identity feature: %s; storage permitted: %s",
+                 identity_policy.persistent_identity_feature_enabled ? "enabled" : "disabled",
+                 identity_policy.persistent_identity_storage_permitted ? "yes" : "no");
+    } else {
+        ESP_LOGE(TAG, "Unable to evaluate identity storage policy: %s", esp_err_to_name(err));
+    }
     ESP_LOGW(TAG, "No carrier-board profile is assigned; peripheral activation remains disabled");
 }
 
