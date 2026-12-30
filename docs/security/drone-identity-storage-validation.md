@@ -42,7 +42,7 @@ Run these on sacrificial boards or a controlled test fixture before any producti
 - Missing nvs_keys or identity partition: initialization fails closed.
 - nvs_keys partition not marked encrypted: initialization is denied.
 - Missing, invalid, or unreadable NVS security configuration: initialization fails closed.
-- Corrupt, truncated, unsupported-version, wrong-algorithm, or invalid-keypair identity record: load fails and returns a zeroed output keypair and generation.
+- Corrupt, truncated, unsupported-version, wrong-algorithm, nonzero-reserved-field, or invalid-keypair identity record: load fails and returns a zeroed output keypair and generation.
 - Attempt to create a second identity: operation is rejected and the original record remains unchanged.
 - Power loss during provisioning/write/commit: after reboot, storage must either load a fully validated record or fail closed; it must never accept a partial record.
 
