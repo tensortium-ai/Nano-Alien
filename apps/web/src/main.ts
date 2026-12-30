@@ -99,7 +99,7 @@ async function connectDevice() {
   }
   port = await (navigator as Navigator & { serial: { requestPort(): Promise<any> } }).serial.requestPort();
   transport = new Transport(port, true);
-  loader = new ESPLoader({ transport, baudrate: 460800, terminal: { clean() {}, writeLine: log, write: (data: string) => log(data) } });
+  loader = new ESPLoader({ transport, baudrate: 460800, romBaudrate: 115200, terminal: { clean() {}, writeLine: log, write: (data: string) => log(data) } });
   const chip = await loader.main();
   detectedChip = String(chip);
   await loadProfiles();
@@ -108,7 +108,7 @@ async function connectDevice() {
   $("chip").textContent = detectedChip;
   $("serial").textContent = "USB serial connected";
   if (!profile) throw new Error(`No Nano Alien profile matches detected chip ${detectedChip}. No firmware will be flashed.`);
-  const select = $("profile");
+  const select = $<HTMLSelectElement>("profile");
   select.innerHTML = "";
   profiles.filter(p => p.chip_target === profile.chip_target).forEach(p => {
     const option = document.createElement("option"); option.value = p.profile_id; option.textContent = p.display_name; select.append(option);
@@ -138,7 +138,7 @@ async function verifyManifest(release: FirmwareManifest): Promise<void> {
 }
 
 async function fetchFirmware() {
-  const profileId = $("profile").value;
+  const profileId = $<HTMLSelectElement>("profile").value;
   if (!profileId) throw new Error("Select a hardware profile.");
   const response = await fetch(`${API}/v1/firmware/manifest/${encodeURIComponent(profileId)}`);
   if (!response.ok) throw new Error(response.status === 404 ? "No published firmware release exists for this profile yet." : `Manifest request failed: HTTP ${response.status}`);
