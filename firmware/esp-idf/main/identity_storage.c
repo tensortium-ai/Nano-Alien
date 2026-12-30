@@ -12,7 +12,13 @@
 #define BOARD_SECURITY_PROFILE_VALIDATED false
 #endif
 
-#ifdef CONFIG_NANO_ALIEN_NVS_KEY_PROTECTION_VALIDATED\n#define NVS_KEY_PROTECTION_VALIDATED true\n#else\n#define NVS_KEY_PROTECTION_VALIDATED false\n#endif\n\n#ifdef CONFIG_NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY
+#ifdef CONFIG_NANO_ALIEN_NVS_KEY_PROTECTION_VALIDATED
+#define NVS_KEY_PROTECTION_VALIDATED true
+#else
+#define NVS_KEY_PROTECTION_VALIDATED false
+#endif
+
+#ifdef CONFIG_NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY
 #define PERSISTENT_IDENTITY_FEATURE_ENABLED true
 #else
 #define PERSISTENT_IDENTITY_FEATURE_ENABLED false
@@ -29,6 +35,7 @@ esp_err_t nano_alien_identity_storage_get_policy(
     out_policy->board_profile_id = CONFIG_NANO_ALIEN_BOARD_PROFILE_ID;
     out_policy->board_security_profile_validated =
         BOARD_SECURITY_PROFILE_VALIDATED;
+    out_policy->nvs_key_protection_validated = NVS_KEY_PROTECTION_VALIDATED;
     out_policy->persistent_identity_feature_enabled =
         PERSISTENT_IDENTITY_FEATURE_ENABLED;
     out_policy->flash_encryption_enabled = esp_flash_encryption_enabled();
@@ -41,6 +48,7 @@ esp_err_t nano_alien_identity_storage_get_policy(
     out_policy->persistent_identity_storage_permitted =
         profile_is_assigned &&
         out_policy->board_security_profile_validated &&
+        out_policy->nvs_key_protection_validated &&
         out_policy->persistent_identity_feature_enabled &&
         out_policy->flash_encryption_enabled &&
         out_policy->secure_boot_enabled;
