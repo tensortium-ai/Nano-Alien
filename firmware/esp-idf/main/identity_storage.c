@@ -6,6 +6,18 @@
 #include "esp_secure_boot.h"
 #include "sdkconfig.h"
 
+#ifdef CONFIG_NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED
+#define BOARD_SECURITY_PROFILE_VALIDATED true
+#else
+#define BOARD_SECURITY_PROFILE_VALIDATED false
+#endif
+
+#ifdef CONFIG_NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY
+#define PERSISTENT_IDENTITY_FEATURE_ENABLED true
+#else
+#define PERSISTENT_IDENTITY_FEATURE_ENABLED false
+#endif
+
 esp_err_t nano_alien_identity_storage_get_policy(
     nano_alien_identity_storage_policy_t *out_policy)
 {
@@ -16,9 +28,9 @@ esp_err_t nano_alien_identity_storage_get_policy(
     memset(out_policy, 0, sizeof(*out_policy));
     out_policy->board_profile_id = CONFIG_NANO_ALIEN_BOARD_PROFILE_ID;
     out_policy->board_security_profile_validated =
-        CONFIG_NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED;
+        BOARD_SECURITY_PROFILE_VALIDATED;
     out_policy->persistent_identity_feature_enabled =
-        CONFIG_NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY;
+        PERSISTENT_IDENTITY_FEATURE_ENABLED;
     out_policy->flash_encryption_enabled = esp_flash_encryption_enabled();
     out_policy->secure_boot_enabled = esp_secure_boot_enabled();
 
