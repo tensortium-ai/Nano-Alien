@@ -53,7 +53,13 @@ app.innerHTML = `
       <button id="load" class="secondary" disabled>Check for firmware release</button>
     </section>
     <section class="panel">
-      <div class="panel-head"><div><p class="eyebrow">03 / INSTALL</p><h2>Flash device</h2></div><span class="pill">USB / SERIAL</span></div>
+      <div class="panel-head"><div><p class="eyebrow">03 / DEVELOPMENT</p><h2>Local test image</h2></div><span class="pill">LOCALHOST ONLY</span></div>
+      <p class="muted">For hardware testing only. On localhost, load a development .hex artifact downloaded from a Nano Alien GitHub Actions run. This path is unsigned and is intentionally unavailable on hosted sites.</p>
+      <label for="dev-hex">Development Intel HEX file</label><input id="dev-hex" type="file" accept=".hex,text/plain" disabled />
+      <p id="dev-status" class="muted">Local development loader unavailable on this host.</p>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><p class="eyebrow">04 / INSTALL</p><h2>Flash device</h2></div><span class="pill">USB / SERIAL</span></div>
       <div class="warning"><strong>Hardware warning</strong><p>Flashing replaces firmware on the connected device. Use only a board/profile you have confirmed. Do not disconnect USB or remove power during writing. This flasher writes only the sparse Intel HEX regions from the signed release. Do not use padded merged binaries: they can erase data in gaps.</p></div>
       <div class="progress-wrap"><div class="progress-meta"><span id="progress-label">Waiting for firmware</span><span id="progress-value">0%</span></div><progress id="progress" max="100" value="0"></progress></div>
       <button id="flash" class="primary" disabled>Flash verified firmware</button>
@@ -68,10 +74,12 @@ const setBusy = (value: boolean) => {
   busy = value;
   $("connect").toggleAttribute("disabled", value);
   $("load").toggleAttribute("disabled", value || !detectedChip);
-  $("flash").toggleAttribute("disabled", value || !currentManifest || !loader);
+  $("flash").toggleAttribute("disabled", value || !(currentManifest || currentDevHex) || !loader);
 };
 let currentManifest: FirmwareManifest | null = null;
 let currentBytes: Uint8Array | null = null;
+let currentHexSegments: ReturnType<typeof parseIntelHex> | null = null;
+let currentDevHex = false;
 
 function profileForChip(chip: string): BoardProfile | undefined {
   const normalized = chip.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -89,7 +97,7 @@ async function connectDevice() {
   if (!("serial" in navigator)) throw new Error("Web Serial is unavailable. Use Chrome or Edge on desktop over HTTPS or localhost.");
   if (port) {
     await transport?.disconnect();
-    port = null; transport = null; loader = null; detectedChip = ""; currentManifest = null; currentBytes = null;
+    port = null; transport = null; loader = null; detectedChip = ""; currentManifest = null; currentBytes = null; currentHexSegments = null; currentDevHex = false;
     $("connection-state").textContent = "NOT CONNECTED";
     $("chip").textContent = "—"; $("serial").textContent = "Not selected";
     $("profile").setAttribute("disabled", "true");
@@ -156,21 +164,23 @@ async function fetchFirmware() {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   const hash = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
   if (hash !== m.artifact_sha256) throw new Error("Firmware SHA-256 mismatch. Flashing blocked.");
-  currentManifest = release; currentBytes = bytes;
+  currentManifest = release; currentBytes = bytes; currentHexSegments = parseIntelHex(new TextDecoder().decode(bytes)); currentDevHex = false;
   $("release").innerHTML = `<strong>${m.firmware_version}</strong><span>${m.chip_target} · ${(bytes.byteLength / 1024).toFixed(0)} KiB</span><small>SHA-256 verified · Ed25519 manifest verified</small>`;
   $("flash").removeAttribute("disabled");
   log(`Verified signed release ${m.firmware_version}; ${bytes.byteLength} bytes.`);
 }
 
 async function flashDevice() {
-  if (!loader || !currentBytes || !currentManifest) throw new Error("Connect a device and verify a release first.");
-  const m = currentManifest.manifest;
-  if (!confirm(`Flash Nano Alien ${m.firmware_version} to detected ${detectedChip}? This writes only the sparse firmware regions and replaces those regions on flash.`)) return;
+  if (!loader || !currentBytes || (!currentManifest && !currentDevHex) || !currentHexSegments) throw new Error("Connect a device and load a verified release or localhost development HEX file first.");
+  const m = currentManifest?.manifest;
+  const versionLabel = m?.firmware_version ?? "UNSIGNED LOCAL DEVELOPMENT IMAGE";
+  const warning = currentDevHex ? "This image is NOT signature-verified and is for local hardware testing only." : "The signed manifest and artifact digest were verified.";
+  if (!confirm(`Flash ${versionLabel} to detected ${detectedChip}? ${warning} Only sparse HEX regions will be written.`)) return;
   setBusy(true);
   try {
     $<HTMLProgressElement>("progress").value = 0; $("progress-value").textContent = "0%"; $("progress-label").textContent = "Writing firmware";
     await loader.writeFlash({
-      fileArray: parseIntelHex(new TextDecoder().decode(currentBytes)),
+      fileArray: currentHexSegments,
       flashMode: "dio",
       flashFreq: "40m",
       flashSize: "keep",
@@ -186,6 +196,31 @@ async function flashDevice() {
     await loader.after("hard_reset");
     log("Device reset requested. Confirm boot logs and enrollment separately.");
   } finally { setBusy(false); }
+}
+
+const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+const devInput = $("dev-hex") as HTMLInputElement;
+if (localHost) {
+  devInput.disabled = false;
+  $("dev-status").textContent = "Local-only unsigned development flashing is enabled. Confirm the target board and artifact before writing.";
+  devInput.addEventListener("change", async () => {
+    try {
+      const file = devInput.files?.[0];
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".hex")) throw new Error("Select a sparse Intel HEX (.hex) development artifact.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const segments = parseIntelHex(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      if (!segments.length) throw new Error("HEX file contains no flash segments.");
+      currentManifest = null; currentBytes = bytes; currentHexSegments = segments; currentDevHex = true;
+      $("release").textContent = "UNSIGNED LOCAL DEVELOPMENT IMAGE — signature not checked";
+      $("dev-status").textContent = `${file.name} · ${(bytes.byteLength / 1024).toFixed(0)} KiB · HEX parsed`;
+      $("flash").toggleAttribute("disabled", !loader);
+      log(`Loaded unsigned local development HEX: ${file.name}. Review target compatibility before flashing.`);
+    } catch (e) { currentDevHex = false; currentHexSegments = null; $("flash").setAttribute("disabled", "true"); log(`ERROR: ${String(e)}`); }
+  });
+} else {
+  devInput.hidden = true;
+  devInput.parentElement?.setAttribute("hidden", "true");
 }
 
 $("connect").addEventListener("click", () => connectDevice().catch(e => log(`ERROR: ${String(e)}`)));
