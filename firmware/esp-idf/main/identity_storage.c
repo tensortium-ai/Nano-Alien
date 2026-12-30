@@ -120,6 +120,8 @@ esp_err_t nano_alien_identity_storage_init(void)
         ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_NVS,
         CONFIG_NANO_ALIEN_IDENTITY_NVS_PARTITION);
     if (keys_partition == NULL || identity_partition == NULL) return ESP_ERR_NOT_FOUND;
+    /* NVS encryption keys themselves must be protected by flash encryption. */
+    if (!keys_partition->encrypted) return ESP_ERR_NOT_ALLOWED;
 
     nvs_sec_cfg_t security_config = {0};
     err = nvs_flash_read_security_cfg(keys_partition, &security_config);
