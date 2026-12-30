@@ -1,31 +1,31 @@
 # DRONE device identity and enrollment cryptography
 
 The Overlord enrollment protocol uses Ed25519 proof-of-possession. The DRONE
-implementation uses Espressif's \`espressif/libsodium\` component rather than
+implementation uses Espressif's `espressif/libsodium` component rather than
 relying on mbedTLS Ed25519 support or implementing cryptography locally.
 
 ## Enrollment wire contract
 
 The Overlord exposes two public enrollment endpoints:
 
-1. \`POST /v1/nodes/enrollment/challenge\` accepts \`invitation_token\` and
-   \`public_key\`. The public key is 32 raw bytes encoded as unpadded URL-safe
+1. `POST /v1/nodes/enrollment/challenge` accepts `invitation_token` and
+   `public_key`. The public key is 32 raw bytes encoded as unpadded URL-safe
    Base64 (43 characters).
-2. \`POST /v1/nodes/enrollment/complete\` accepts \`invitation_token\`,
-   \`challenge\`, \`signature\`, \`hardware_profile_id\`, \`transport\`, and
-   optional \`firmware_version\`. The challenge is 32 bytes encoded as
+2. `POST /v1/nodes/enrollment/complete` accepts `invitation_token`,
+   `challenge`, `signature`, `hardware_profile_id`, `transport`, and
+   optional `firmware_version`. The challenge is 32 bytes encoded as
    unpadded URL-safe Base64 (43 characters); the detached signature is 64
    bytes encoded the same way (86 characters).
 
 The device signs exactly these bytes:
 
-1. ASCII \`NANO-ALIEN-DEVICE-ENROLLMENT-V1\` followed by one NUL byte.
+1. ASCII `NANO-ALIEN-DEVICE-ENROLLMENT-V1` followed by one NUL byte.
 2. The 32 raw bytes decoded from the Overlord's URL-safe Base64 challenge.
 3. SHA-256 of the invitation token's UTF-8 bytes.
 
 This matches
-\`services/overlord-api/app/security/proof_of_possession.py\` and
-\`services/overlord-api/app/schemas/device_enrollment.py\`.
+`services/overlord-api/app/security/proof_of_possession.py` and
+`services/overlord-api/app/schemas/device_enrollment.py`.
 
 The DRONE identity module provides challenge decoding, public-key/signature
 encoding, Ed25519 key generation, and canonical proof signing. Challenge
@@ -34,11 +34,11 @@ decoding rejects padded, malformed, non-canonical, and wrong-length values.
 ## Persistent identity storage
 
 A dedicated encrypted-NVS storage implementation now exists behind
-\`CONFIG_NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY\`, which defaults to disabled.
+`CONFIG_NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY`, which defaults to disabled.
 It requires an exact-board profile, both board and NVS-key-protection
 validation attestations, runtime Secure Boot and flash encryption, a
-flash-encrypted \`data,nvs_keys\` partition with pre-provisioned keys, and a
-separate \`data,nvs\` identity partition.
+flash-encrypted `data,nvs_keys` partition with pre-provisioned keys, and a
+separate `data,nvs` identity partition.
 
 The implementation:
 
