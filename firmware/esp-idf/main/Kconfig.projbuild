@@ -27,9 +27,17 @@ config NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED
         persistent-identity security validation documented by Nano Alien.
         Enabling this option does not provision or configure security features.
 
+config NANO_ALIEN_NVS_KEY_PROTECTION_VALIDATED
+    bool "NVS encryption key protection has been hardware validated"
+    depends on NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED
+    default n
+    help
+        Explicit attestation that the NVS encryption key partition and its
+        key-protection mechanism passed raw-flash extraction and recovery tests.
+
 config NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY
     bool "Enable persistent device identity storage"
-    depends on NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED
+    depends on NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED && NANO_ALIEN_NVS_KEY_PROTECTION_VALIDATED
     default n
     help
         Enables the future encrypted-NVS identity-storage implementation.
