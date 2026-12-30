@@ -106,7 +106,7 @@ Requirements: Docker Engine and Docker Compose plugin. Python 3.12+ is needed to
 docker compose up --build
 ```
 
-5. Check [http://localhost:8000/healthz](http://localhost:8000/healthz).
+5. Check [http://localhost:8000/healthz](http://localhost:8000/healthz) and open the web console at [http://localhost:8081](http://localhost:8081). The USB flasher requires a supported Chromium desktop browser and a USB data cable.
 
 See [Local Compose deployment](docs/deployment/local-compose.md) for details and deployment boundaries.
 
