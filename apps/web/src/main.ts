@@ -168,7 +168,7 @@ async function flashDevice() {
   if (!confirm(`Flash Nano Alien ${m.firmware_version} to detected ${detectedChip}? This writes flash starting at 0x0 and replaces existing firmware.`)) return;
   setBusy(true);
   try {
-    $("progress").value = 0; $("progress-value").textContent = "0%"; $("progress-label").textContent = "Writing firmware";
+    $<HTMLProgressElement>("progress").value = 0; $("progress-value").textContent = "0%"; $("progress-label").textContent = "Writing firmware";
     await loader.writeFlash({
       fileArray: [{ data: currentBytes, address: 0 }],
       flashSize: "keep",
