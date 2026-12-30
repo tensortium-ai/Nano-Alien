@@ -12,4 +12,28 @@ config NANO_ALIEN_FIRMWARE_CHANNEL
     help
         Release channel label. This does not enable automatic updates.
 
+config NANO_ALIEN_BOARD_PROFILE_ID
+    string "Exact carrier-board profile identifier"
+    default "unassigned"
+    help
+        Exact, reviewed carrier-board profile. Generic chip-family profiles
+        must remain unassigned for identity-storage security purposes.
+
+config NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED
+    bool "Board security profile has passed hardware validation"
+    default n
+    help
+        Operator attestation that the exact board profile has passed the
+        persistent-identity security validation documented by Nano Alien.
+        Enabling this option does not provision or configure security features.
+
+config NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY
+    bool "Enable persistent device identity storage"
+    depends on NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED
+    default n
+    help
+        Enables the future encrypted-NVS identity-storage implementation.
+        This option alone does not enable enrollment. Runtime security checks
+        must also pass. Keep disabled until exact-board validation is complete.
+
 endmenu
