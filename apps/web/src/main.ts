@@ -1,4 +1,4 @@
-import { ESPLoader, Transport } from "esptool-js";
+import { ESPLoader, Transport } from "@espressif/esptool-js";
 import "./style.css";
 
 type BoardProfile = {
