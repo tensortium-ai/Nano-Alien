@@ -173,6 +173,7 @@ async function flashDevice() {
       fileArray: parseIntelHex(new TextDecoder().decode(currentBytes)),
       flashMode: "dio",
       flashFreq: "40m",
+      flashSize: "keep",
       eraseAll: false,
       compress: true,
       reportProgress: (_fileIndex: number, written: number, total: number) => {
