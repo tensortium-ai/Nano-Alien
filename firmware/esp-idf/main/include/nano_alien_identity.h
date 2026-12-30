@@ -33,7 +33,7 @@ esp_err_t nano_alien_identity_generate(nano_alien_identity_keypair_t *out_keypai
 
 /**
  * Sign the canonical Overlord enrollment message:
- *   "NANO-ALIEN-DEVICE-ENROLLMENT-V1\\0"
+ *   "NANO-ALIEN-DEVICE-ENROLLMENT-V1\0"
  *   || challenge[32]
  *   || SHA256(invitation_token_utf8)
  *
