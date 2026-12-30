@@ -28,7 +28,7 @@ type FirmwareManifest = {
 
 const API = (import.meta.env.VITE_OVERLORD_API_URL || window.location.origin).replace(/\/$/, "");
 const app = document.querySelector<HTMLDivElement>("#app")!;
-let port: SerialPort | null = null;
+let port: any = null;
 let transport: Transport | null = null;
 let loader: ESPLoader | null = null;
 let detectedChip = "";
@@ -97,7 +97,7 @@ async function connectDevice() {
     $("release").textContent = "No firmware selected.";
     setBusy(false); return;
   }
-  port = await (navigator as Navigator & { serial: Serial }).serial.requestPort();
+  port = await (navigator as Navigator & { serial: { requestPort(): Promise<any> } }).serial.requestPort();
   transport = new Transport(port, true);
   loader = new ESPLoader({ transport, baudrate: 460800, terminal: { clean() {}, writeLine: log, write: (data: string) => log(data) } });
   const chip = await loader.main();
