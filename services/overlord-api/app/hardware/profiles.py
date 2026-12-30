@@ -18,6 +18,11 @@ class BoardProfile:
     partition_policy: str
     pin_power_policy: str
     abi: str
+    board_security_profile_validated: bool = False
+    nvs_key_protection_validated: bool = False
+    secure_boot_required: bool = True
+    flash_encryption_required: bool = True
+    persistent_identity_storage_allowed: bool = False
 
     def public_dict(self) -> dict[str, object]:
         value = asdict(self)
