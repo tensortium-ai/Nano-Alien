@@ -40,8 +40,23 @@ config NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY
     depends on NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED && NANO_ALIEN_NVS_KEY_PROTECTION_VALIDATED
     default n
     help
-        Enables the future encrypted-NVS identity-storage implementation.
-        This option alone does not enable enrollment. Runtime security checks
-        must also pass. Keep disabled until exact-board validation is complete.
+        Enables encrypted-NVS identity storage. Keep disabled until exact-board
+        security and NVS key protection are physically validated.
+
+config NANO_ALIEN_NVS_KEY_PARTITION
+    string "NVS encryption key partition label"
+    depends on NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY
+    default "nvs_keys"
+    help
+        Label of the pre-provisioned data/nvs_keys partition. The firmware
+        reads existing keys only and never generates or writes them.
+
+config NANO_ALIEN_IDENTITY_NVS_PARTITION
+    string "Dedicated encrypted identity NVS partition label"
+    depends on NANO_ALIEN_ENABLE_PERSISTENT_IDENTITY
+    default "identity"
+    help
+        Label of a dedicated data/nvs partition. Do not point this at the
+        default application NVS partition.
 
 endmenu
