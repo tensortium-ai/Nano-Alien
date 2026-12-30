@@ -126,6 +126,7 @@ async function connectDevice() {
   $("profile-note").textContent = "Detected silicon family only. Generic profile does not validate the carrier board, flash size, partition layout, or security settings.";
   log(`Detected ${detectedChip}; compatible family profile: ${profile.profile_id}`);
   $("load").removeAttribute("disabled");
+  $("flash").toggleAttribute("disabled", !(currentManifest || currentDevHex));
 }
 
 function canonicalJson(value: unknown): string {
