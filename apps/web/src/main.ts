@@ -1,4 +1,4 @@
-import { ESPLoader, Transport } from "@espressif/esptool-js";
+import { ESPLoader, Transport, parseIntelHex } from "@espressif/esptool-js";
 import "./style.css";
 
 type BoardProfile = {
@@ -54,7 +54,7 @@ app.innerHTML = `
     </section>
     <section class="panel">
       <div class="panel-head"><div><p class="eyebrow">03 / INSTALL</p><h2>Flash device</h2></div><span class="pill">USB / SERIAL</span></div>
-      <div class="warning"><strong>Hardware warning</strong><p>Flashing replaces firmware on the connected device. Use only a board/profile you have confirmed. Do not disconnect USB or remove power during writing. This first flasher writes a single merged image at flash offset 0x0.</p></div>
+      <div class="warning"><strong>Hardware warning</strong><p>Flashing replaces firmware on the connected device. Use only a board/profile you have confirmed. Do not disconnect USB or remove power during writing. This flasher writes only the sparse Intel HEX regions from the signed release. Do not use padded merged binaries: they can erase data in gaps.</p></div>
       <div class="progress-wrap"><div class="progress-meta"><span id="progress-label">Waiting for firmware</span><span id="progress-value">0%</span></div><progress id="progress" max="100" value="0"></progress></div>
       <button id="flash" class="primary" disabled>Flash verified firmware</button>
       <pre id="log" aria-live="polite">Ready. Connect a board to begin.</pre>
@@ -98,7 +98,7 @@ async function connectDevice() {
     setBusy(false); return;
   }
   port = await (navigator as Navigator & { serial: { requestPort(): Promise<any> } }).serial.requestPort();
-  transport = new Transport(port, true);
+  transport = new Transport(port, false);
   loader = new ESPLoader({ transport, baudrate: 460800, romBaudrate: 115200, terminal: { clean() {}, writeLine: log, write: (data: string) => log(data) } });
   const chip = await loader.main();
   detectedChip = String(chip);
