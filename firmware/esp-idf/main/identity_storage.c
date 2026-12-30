@@ -53,10 +53,20 @@ static bool s_identity_partition_initialized;
 static bool profile_is_assigned(void)
 {
     const char *profile = CONFIG_NANO_ALIEN_BOARD_PROFILE_ID;
-    if (profile[0] == '\0' || strcmp(profile, "unassigned") == 0) return false;
+    if (profile[0] == '\0' || strcmp(profile, "unassigned") == 0 ||
+        strcmp(profile, "generic") == 0) {
+        return false;
+    }
     const size_t length = strlen(profile);
+    for (size_t i = 0; i < length; ++i) {
+        const char c = profile[i];
+        const bool allowed = (c >= 'a' && c <= 'z') ||
+                             (c >= '0' && c <= '9') ||
+                             c == '-' || c == '_' || c == '.';
+        if (!allowed) return false;
+    }
     /* Generic silicon-family profiles must never be promoted by Kconfig. */
-    return length <= 8 || strcmp(profile + length - 8, "-generic") != 0;
+    return length < 8 || strcmp(profile + length - 8, "-generic") != 0;
 }
 
 static esp_err_t validate_keypair(const nano_alien_identity_keypair_t *keypair)
