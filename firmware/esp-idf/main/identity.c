@@ -48,6 +48,20 @@ esp_err_t nano_alien_identity_sign_enrollment(
         return ESP_FAIL;
     }
 
+    /*
+     * libsodium's Ed25519 secret key stores the public key in its final
+     * 32 bytes. Reject a caller-supplied mismatched pair so the public key
+     * registered with Overlord is guaranteed to correspond to this signer.
+     */
+    if (sodium_memcmp(
+            keypair->secret_key + crypto_sign_SECRETKEYBYTES -
+                crypto_sign_PUBLICKEYBYTES,
+            keypair->public_key,
+            crypto_sign_PUBLICKEYBYTES) != 0) {
+        sodium_memzero(signature, NANO_ALIEN_ED25519_SIGNATURE_BYTES);
+        return ESP_ERR_INVALID_ARG;
+    }
+
     uint8_t token_digest[crypto_hash_sha256_BYTES];
     uint8_t message[sizeof(ENROLLMENT_DOMAIN) +
                     NANO_ALIEN_ENROLLMENT_CHALLENGE_BYTES +
