@@ -176,7 +176,7 @@ async function flashDevice() {
       compress: true,
       reportProgress: (_fileIndex: number, written: number, total: number) => {
         const percent = total > 0 ? Math.min(100, Math.round(written / total * 100)) : 0;
-        $("progress").value = percent; $("progress-value").textContent = `${percent}%`;
+        $<HTMLProgressElement>("progress").value = percent; $("progress-value").textContent = `${percent}%`;
       }
     });
     $("progress-label").textContent = "Flash complete";
