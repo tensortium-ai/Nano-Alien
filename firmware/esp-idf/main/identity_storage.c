@@ -10,6 +10,13 @@
 #include "sdkconfig.h"
 #include <sodium.h>
 
+#ifndef CONFIG_NANO_ALIEN_NVS_KEY_PARTITION
+#define CONFIG_NANO_ALIEN_NVS_KEY_PARTITION "nvs_keys"
+#endif
+#ifndef CONFIG_NANO_ALIEN_IDENTITY_NVS_PARTITION
+#define CONFIG_NANO_ALIEN_IDENTITY_NVS_PARTITION "identity"
+#endif
+
 #ifdef CONFIG_NANO_ALIEN_BOARD_SECURITY_PROFILE_VALIDATED
 #define BOARD_SECURITY_PROFILE_VALIDATED true
 #else
@@ -45,8 +52,11 @@ static bool s_identity_partition_initialized;
 
 static bool profile_is_assigned(void)
 {
-    return CONFIG_NANO_ALIEN_BOARD_PROFILE_ID[0] != '\0' &&
-           strcmp(CONFIG_NANO_ALIEN_BOARD_PROFILE_ID, "unassigned") != 0;
+    const char *profile = CONFIG_NANO_ALIEN_BOARD_PROFILE_ID;
+    if (profile[0] == '\0' || strcmp(profile, "unassigned") == 0) return false;
+    const size_t length = strlen(profile);
+    /* Generic silicon-family profiles must never be promoted by Kconfig. */
+    return length <= 8 || strcmp(profile + length - 8, "-generic") != 0;
 }
 
 static esp_err_t validate_keypair(const nano_alien_identity_keypair_t *keypair)
