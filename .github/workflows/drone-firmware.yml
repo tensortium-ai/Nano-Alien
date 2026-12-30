@@ -43,13 +43,13 @@ jobs:
                 idf.py -C firmware/esp-idf set-target "$target"
                 idf.py -C firmware/esp-idf build
                 mkdir -p "firmware-artifacts/$target"
-                idf.py -C firmware/esp-idf merge-bin -o "/project/firmware-artifacts/$target/nano-alien-$target-merged.bin"
+                idf.py -C firmware/esp-idf merge-bin --format hex -o "/project/firmware-artifacts/$target/nano-alien-$target-flash.hex"
               done
             '
       - name: Upload precompiled development firmware
         uses: actions/upload-artifact@v4
         with:
           name: nano-alien-esp32-development-images
-          path: firmware-artifacts/*/*.bin
+          path: firmware-artifacts/*/*.hex
           if-no-files-found: error
           retention-days: 30
