@@ -163,7 +163,7 @@ static cJSON *make_complete_request(
         cJSON_AddStringToObject(body, "transport", transport) == NULL ||
         (firmware_version != NULL &&
          cJSON_AddStringToObject(body, "firmware_version", firmware_version) == NULL)) {
-        cJSON_Delete(body);
+        secure_delete_request(body);
         return NULL;
     }
     return body;
