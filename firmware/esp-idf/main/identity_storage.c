@@ -95,7 +95,7 @@ static esp_err_t validate_record(const identity_record_t *record)
     if (record == NULL || record->magic != IDENTITY_RECORD_MAGIC ||
         record->version != IDENTITY_RECORD_VERSION ||
         record->algorithm != IDENTITY_ALGORITHM_ED25519 ||
-        record->generation == 0) {
+        record->reserved != 0 || record->generation == 0) {
         return ESP_ERR_INVALID_STATE;
     }
     return validate_keypair(&record->keypair);
