@@ -64,11 +64,19 @@ static esp_err_t validate_keypair(const nano_alien_identity_keypair_t *keypair)
     if (keypair == NULL || sodium_init() < 0) {
         return ESP_ERR_INVALID_ARG;
     }
-    uint8_t derived[NANO_ALIEN_ED25519_PUBLIC_KEY_BYTES] = {0};
-    const int result = crypto_sign_ed25519_sk_to_pk(derived, keypair->secret_key);
-    const bool matches = result == 0 &&
-        sodium_memcmp(derived, keypair->public_key, sizeof(derived)) == 0;
-    sodium_memzero(derived, sizeof(derived));
+    uint8_t seed[crypto_sign_SEEDBYTES] = {0};
+    uint8_t derived_public[NANO_ALIEN_ED25519_PUBLIC_KEY_BYTES] = {0};
+    uint8_t derived_secret[NANO_ALIEN_ED25519_SECRET_KEY_BYTES] = {0};
+    const int seed_result = crypto_sign_ed25519_sk_to_seed(seed, keypair->secret_key);
+    const int key_result = seed_result == 0
+        ? crypto_sign_seed_keypair(derived_public, derived_secret, seed)
+        : -1;
+    const bool matches = key_result == 0 &&
+        sodium_memcmp(derived_public, keypair->public_key, sizeof(derived_public)) == 0 &&
+        sodium_memcmp(derived_secret, keypair->secret_key, sizeof(derived_secret)) == 0;
+    sodium_memzero(seed, sizeof(seed));
+    sodium_memzero(derived_public, sizeof(derived_public));
+    sodium_memzero(derived_secret, sizeof(derived_secret));
     return matches ? ESP_OK : ESP_ERR_INVALID_ARG;
 }
 
