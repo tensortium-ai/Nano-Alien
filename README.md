@@ -47,7 +47,7 @@ The first ESP-IDF DRONE runtime now boots safely, reports silicon/security state
 
 The firmware source also contains a fail-closed encrypted-NVS identity-storage module, but its feature flag defaults off and the boot path does not invoke it. Exact board/partition provisioning and hardware security validation are still required. The TLS-validated HTTPS enrollment client has been merged ([PR #10](https://github.com/tensortium-ai/Nano-Alien/pull/10)). It is a building block, not yet an end-to-end provisioning or credential lifecycle.
 
-Still in development: complete operator website/PWA, exact carrier-board profiles, authenticated network provisioning/enrollment, device-side manifest verification, signed firmware release publication, full OTA workflow, and production deployment hardening. The initial responsive web console and Web Serial flasher are under review in PR #16; CI-generated sparse HEX development images are not production-signed releases. Do not treat this repository as a production-ready device-management service.
+Still in development: complete operator website/PWA, exact carrier-board profiles, authenticated network provisioning/enrollment, device-side manifest verification, signed firmware release publication, full OTA workflow, and production deployment hardening. The initial responsive web console and Web Serial flasher have merged (PR #16). A localhost-only unsigned development HEX loader is under review in PR #17; CI-generated sparse HEX development images are not production-signed releases. Do not treat this repository as a production-ready device-management service.
 
 ## Launch readiness and projected schedule
 
