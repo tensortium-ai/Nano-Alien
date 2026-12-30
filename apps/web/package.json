@@ -9,7 +9,7 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
-    "esptool-js": "0.5.5"
+    "@espressif/esptool-js": "0.8.3"
   },
   "devDependencies": {
     "typescript": "5.7.3",
