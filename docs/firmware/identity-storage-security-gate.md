@@ -18,14 +18,14 @@ has passed.
 
 A board-specific partition table must provide:
 
-- A \`data,nvs_keys\` partition with the configured key-partition label.
-- A separate \`data,nvs\` partition with the configured identity-partition label.
+- A `data,nvs_keys` partition with the configured key-partition label.
+- A separate `data,nvs` partition with the configured identity-partition label.
 - Flash-encryption and Secure-Boot configuration validated for the exact
   carrier board and silicon revision.
 
 The firmware reads the existing NVS security configuration from the key
 partition and initializes the identity partition with
-\`nvs_flash_secure_init_partition()\`. It never generates, replaces, exports,
+`nvs_flash_secure_init_partition()`. It never generates, replaces, exports,
 or logs NVS encryption keys. Missing partitions, missing keys, and disabled
 security policy stop the operation. Do not reuse the default application NVS
 partition for the identity namespace.
@@ -38,7 +38,7 @@ The implementation follows the ESP-IDF 5.4 NVS encryption flow:
 - The record is versioned and stores Ed25519 algorithm metadata, a generation,
   and the public/secret keypair.
 - Creation is first-write-only. If an identity record already exists, create
- returns an error rather than replacing it.
+  returns an error rather than replacing it.
 - A successful create is committed and read back; the record's metadata and
   public/secret key consistency are validated before success.
 - Load validates record size, version, algorithm, generation, and keypair
