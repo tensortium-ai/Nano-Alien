@@ -94,6 +94,7 @@ static esp_err_t post_json(
         .event_handler = collect_response,
         .user_data = response,
         .keep_alive_enable = false,
+        .disable_auto_redirect = true,
     };
     esp_http_client_handle_t client = esp_http_client_init(&config);
     if (client == NULL) return ESP_ERR_NO_MEM;
@@ -139,7 +140,7 @@ static cJSON *make_challenge_request(
     if (body == NULL ||
         cJSON_AddStringToObject(body, "invitation_token", invitation_token) == NULL ||
         cJSON_AddStringToObject(body, "public_key", public_key_b64) == NULL) {
-        cJSON_Delete(body);
+        secure_delete_request(body);
         return NULL;
     }
     return body;
