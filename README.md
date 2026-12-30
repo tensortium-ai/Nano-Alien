@@ -47,6 +47,50 @@ The first ESP-IDF DRONE runtime now boots safely, reports silicon/security state
 
 Still in development: website/PWA, exact carrier-board profiles, authenticated network provisioning/enrollment, device-side manifest verification, production ESP-IDF artifact publishing, USB flashing, full OTA workflow, and production deployment hardening. Do not treat this repository as a production-ready device-management service.
 
+## Launch readiness and projected schedule
+
+**Status as of 30 December 2026: pre-pilot development. No production or pilot launch date is committed.** The current repository contains the Overlord API foundation and firmware build scaffolding, not a complete deployable Hive.
+
+### Projected delivery window
+
+Planning baseline: **32–44 weeks from 30 December 2026**, targeting a controlled pilot between **11 August and 3 November 2027**. This assumes approximately **40 focused engineering hours per week in total**, access to at least one real target carrier board early in the work, and timely access to test hardware. It is an engineering estimate, not a commitment. Hardware procurement, silicon/board-specific security constraints, security findings, or scope changes can move the window.
+
+The plan targets an **Android-installable web PWA and one qualified ESP32 carrier-board family** for the first controlled pilot. It does not include native iOS/Android applications, broad multi-board certification, or optional GPU/ASCENSION capacity in the launch critical path. Workstreams overlap where practical.
+
+| Workstream | Indicative window | Exit criteria |
+|---|---:|---|
+| 1. Select and qualify the first carrier board | Weeks 0–4 | Exact manufacturer/model/revision, chip and flash configuration, partition layout, interfaces, pin/power limits, and security capabilities are documented and bench-verified. Replace generic-only assumptions with a reviewed exact board profile. |
+| 2. Secure boot and persistent device identity | Weeks 3–12 | Secure Boot and flash-encryption configuration is validated for the chosen board; NVS key protection is implemented and tested; device keys are persisted securely with recovery/rotation behavior. No production eFuses are burned automatically. |
+| 3. Device provisioning and authenticated enrollment | Weeks 8–16 | DRONE can be provisioned over a supported transport, authenticate the Overlord over TLS, complete invitation/challenge proof, remain pending until approval, receive scoped credentials, heartbeat, and handle revocation and network loss safely. |
+| 4. Firmware supply chain, verification, and OTA | Weeks 12–24 | CI produces real, reproducible board-specific binaries; artifacts are retained and published; DRONE verifies signed release metadata and firmware compatibility; HTTPS OTA supports staged rollout, health confirmation, rollback, and anti-rollback policy where supported. |
+| 5. Overlord web console and Android PWA | Weeks 10–24 (parallel) | Authenticated operator UI supports sign-in, invitations, approvals, node inventory/status, credential lifecycle, firmware rollout visibility, audit events, and responsive installable-PWA behavior. |
+| 6. USB browser flasher and recovery path | Weeks 20–28 | Browser flasher identifies the chip/board, checks image and partition compatibility, requires explicit confirmation, and is tested on supported desktop browsers. Document browser/Android limitations and provide download or OTA alternatives. |
+| 7. Integration, security, and operational hardening | Weeks 28–36 | Hardware-in-loop tests cover enrollment, reboot, credential rotation/revocation, offline behavior, interrupted updates, rollback, and recovery. Production deployment has TLS, managed secrets, least-privilege admin access, backups/restore tests, monitoring, logs, runbooks, and incident procedures. |
+| 8. Controlled pilot and remediation | Weeks 32–44 | Pilot acceptance criteria pass on the qualified board; blocking security/reliability defects are closed; release artifacts, deployment instructions, support path, and rollback procedure are ready. |
+
+### Launch-blocking work still outstanding
+
+The following items must be completed and verified before the controlled pilot is called launch-ready:
+
+- [ ] **Hardware qualification:** choose the exact first carrier board and revision; validate flash size, partition table, PSRAM/peripherals, radios, pinout, power limits, and recovery interface. Generic silicon-family profiles are not production board profiles.
+- [ ] **Device key storage:** implement encrypted NVS/key protection for the qualified board; validate Secure Boot and flash encryption settings and manufacturing/provisioning procedures. The current firmware security gate is policy-only; persistent identity is not implemented.
+- [ ] **Provisioning and connectivity:** implement supported BLE/Wi-Fi provisioning, TLS server authentication, reconnect/backoff, secure credential delivery, and safe behavior during network outages.
+- [ ] **Firmware enrollment client:** connect the existing DRONE Ed25519 proof and wire codec to the Overlord challenge/enrollment API; implement pending/approved states, credential storage, heartbeat, rotation, and revocation.
+- [ ] **Firmware release pipeline:** build and retain actual ESP-IDF binaries for the qualified board/profile; bind each artifact to a hash, size, ABI, chip, and partition layout; publish signed release metadata from protected signing infrastructure.
+- [ ] **On-device update trust:** implement signature and compatibility verification on DRONE, HTTPS OTA, staged rollout controls, health checks, rollback, and anti-rollback decisions appropriate to the chip.
+- [ ] **USB flasher and recovery:** build the browser serial workflow and document supported browsers, secure contexts, permissions, recovery, and non-Web-Serial alternatives.
+- [ ] **Operator website/PWA:** create the currently absent `apps/web/` application and connect it to the authenticated Overlord API; implement operator workflows and Android installability.
+- [ ] **Hive runtime integration:** connect the currently provisioned MQTT/Redis infrastructure to node events, job dispatch/status, and bounded local autonomy; verify that local safety policy continues when disconnected.
+- [ ] **Production access control:** move beyond the current bootstrap admin bearer-token model to managed operator identities, role/scope authorization, secure secret rotation, and auditable administrative actions.
+- [ ] **Production operations:** deploy the Linux Overlord with TLS, hardened configuration, database backup/restore, monitoring/alerting, log retention, migrations/rollback procedures, and documented incident response.
+- [ ] **Release assurance:** complete automated API/firmware tests, hardware-in-loop and failure-injection tests, dependency/security review, installation documentation, and a pilot acceptance run.
+
+### Explicitly deferred beyond the first pilot
+
+Unless pilot requirements change, these are not prerequisites for the first controlled release: native mobile applications, certification of every ESP32 carrier board, optional ASCENSION/GPU workers, advanced vector-memory/pgvector features, and fully distributed multi-Overlord scheduling. They remain roadmap work, not silently assumed completed features.
+
+**Launch rule:** do not mark a capability complete because its API shape, design document, or CI compile exists. Each launch-blocking item needs an implemented path, automated coverage where practical, and validation on the qualified hardware or deployment environment. Secure Boot/flash-encryption and NVS key-protection configuration must be validated against the exact target and the relevant ESP-IDF guidance before production provisioning.
+
 ## Getting started
 
 Requirements: Docker Engine and Docker Compose plugin. Python 3.12+ is needed to run API tests locally.
