@@ -30,9 +30,8 @@ static void log_boot_report(void)
     ESP_LOGI(TAG, "Chip target: %s, revision: %" PRIu32 ", cores: %" PRIu32,
              platform.chip_target, platform.chip_revision, platform.cpu_core_count);
     if (platform.flash_size_valid) {
-        ESP_LOGI(TAG, "Detected flash capacity: %" PRIu32 " bytes (%.1f MiB)",
-                 platform.flash_size_bytes,
-                 (double)platform.flash_size_bytes / (1024.0 * 1024.0));
+        ESP_LOGI(TAG, "Detected flash capacity: %" PRIu32 " bytes (%" PRIu32 " KiB)",
+                 platform.flash_size_bytes, platform.flash_size_bytes / 1024U);
     } else {
         ESP_LOGW(TAG, "Flash capacity detection unavailable; board-specific writes must remain gated");
     }
