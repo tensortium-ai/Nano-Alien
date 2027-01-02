@@ -16,3 +16,6 @@ Web Serial requires a supported Chromium desktop browser on HTTPS or localhost. 
 
 ## Development
 Run npm install and npm run dev in this directory. Build with npm run build.
+
+## Android / PWA
+The portal includes a web app manifest, installable SVG identity icon, and a scoped service worker for offline access to the public portal shell. The hardware flasher still needs a live API connection and a supported desktop Chromium browser; offline caching does not make USB flashing available offline.
