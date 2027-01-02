@@ -1,21 +1,44 @@
-# Nano Alien — Public Universe Portal
+# Nano Alien Web Console
 
-The public-facing gateway is implemented in the existing Vite + TypeScript web app.
-
-- Cinematic responsive portal with an Atlas navigation system.
-- OVERLORD / DRONE / ASCENSION architecture map.
-- Hardware realm and direct technical documentation links.
-- Existing Web Serial flasher remains available at /flasher.html.
-- Nano Alien representative avatar, conversational interface, on-screen captions and browser speech output.
-
-## Agent integration boundary
-The portal attempts POST /v1/agent/turn with { message, channel: "public_portal" }. If unavailable, it falls back to a local project guide based on repository architecture. Browser speech synthesis provides audible output where supported. This is not a claim that a production LLM, persistent autonomous agent process, multi-agent runtime or server-side speech service is deployed. Connect a secured LLM-backed service before describing the representative as fully autonomous.
-
-## Hardware lab
-Web Serial requires a supported Chromium desktop browser on HTTPS or localhost. Unsigned development HEX loading is localhost-only. Production flashing requires a published signed release and matching hardware profile.
+Initial responsive web shell and USB serial firmware flasher.
 
 ## Development
-Run npm install and npm run dev in this directory. Build with npm run build.
 
-## Android / PWA
-The portal includes a web app manifest, installable SVG identity icon, and a scoped service worker for offline access to the public portal shell. The hardware flasher still needs a live API connection and a supported desktop Chromium browser; offline caching does not make USB flashing available offline.
+```sh
+cd apps/web
+npm install
+npm run dev
+```
+
+Set `VITE_OVERLORD_API_URL` to the Overlord API origin when it is not served from the same origin. The flasher requires a secure context (HTTPS or localhost), Web Serial support, and a browser that supports WebCrypto Ed25519 verification.
+
+## Local hardware testing with CI development images
+
+For local testing only, the console exposes an unsigned Intel HEX file loader when the page is served from `localhost`, `127.0.0.1`, or `[::1]`:
+
+1. Download the `nano-alien-esp32-development-images` artifact from a successful `Build all supported ESP32 targets` GitHub Actions run.
+2. Extract the artifact and select the sparse `.hex` file for the detected ESP32 target.
+3. Connect the board over USB, confirm the detected silicon/profile, and load the HEX file in the **Local test image** panel.
+4. Review the unsigned-image warning and confirm the flash operation.
+
+This path is deliberately disabled on hosted domains. It does not verify a release signature, so use it only with development artifacts from this repository and a board you have independently identified. It does not make CI artifacts production releases. The local loader still parses sparse Intel HEX and writes only the listed segments; it does not erase all flash.
+
+## Firmware release contract
+
+The production flasher reads:
+
+- `GET /v1/hardware/boards`
+- `GET /v1/firmware/manifest/{board_profile_id}`
+- `GET /v1/firmware/keys`
+
+It verifies the Ed25519 signature over canonical JSON, downloads the HTTPS artifact, checks its declared size and SHA-256, and only then enables flashing. The artifact must be a sparse Intel HEX file generated directly by ESP-IDF's `merge-bin --format hex`; publishing an app-only `.bin` or converting a padded merged binary to HEX is not compatible. Sparse HEX avoids erasing untouched sectors such as NVS, but the parser rejects overlapping 4 KiB erase sectors.
+
+The current generic ESP32-family profiles identify silicon only. They do not certify carrier-board flash layout, security provisioning, or peripheral wiring. A matching chip is necessary but not sufficient. Firmware release publication remains a separately gated operator action.
+
+## Browser support
+
+Web Serial is generally available in Chromium-based desktop browsers on secure origins. It is not available in every browser and is not a dependable Android web capability. Provide an alternative desktop workflow for unsupported environments; do not imply mobile support merely because the page is responsive.
+
+## Safety boundary
+
+The first implementation writes sparse Intel HEX segments at their manifest-defined addresses. It does not provision eFuses, configure Secure Boot/flash encryption, or erase all flash. Never use it to burn production security eFuses. Production board profiles and image compatibility must be qualified before release.
