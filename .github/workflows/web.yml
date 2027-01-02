@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest validation run for a branch/PR ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Type-check and build web console
