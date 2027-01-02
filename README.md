@@ -43,15 +43,15 @@ See [architecture overview](docs/architecture/overview.md), [hardware profiles](
 
 Implemented: Overlord API foundation, PostgreSQL migrations, invitation-backed enrollment, Ed25519 proof-of-possession, administrator node approval/revocation, scoped device credentials, heartbeat and self-profile endpoints, credential rotation, generic ESP32-family hardware profiles, signed firmware manifest publication/retrieval, and automated API tests.
 
-The first ESP-IDF DRONE runtime now boots safely, reports silicon/security state, and is built in CI for ESP32, ESP32-S2, ESP32-S3, ESP32-C3, and ESP32-C6. It intentionally remains offline and does not enroll or flash updates yet.
+The first ESP-IDF DRONE runtime now boots safely, reports silicon/security state and read-only detected SPI flash capacity, and is built in CI for ESP32, ESP32-S2, ESP32-S3, ESP32-C3, and ESP32-C6. Flash-capacity reporting was merged in PR #20; it performs no flash writes or erases. The runtime intentionally remains offline and does not enroll or flash updates yet.
 
 The firmware source also contains a fail-closed encrypted-NVS identity-storage module, but its feature flag defaults off and the boot path does not invoke it. Exact board/partition provisioning and hardware security validation are still required. The TLS-validated HTTPS enrollment client has been merged ([PR #10](https://github.com/tensortium-ai/Nano-Alien/pull/10)). It is a building block, not yet an end-to-end provisioning or credential lifecycle.
 
-Still in development: complete operator website/PWA, exact carrier-board profiles, authenticated network provisioning/enrollment, device-side manifest verification, signed firmware release publication, full OTA workflow, and production deployment hardening. The initial responsive web console and Web Serial flasher have merged (PR #16). A localhost-only unsigned development HEX loader has merged (PR #17); CI-generated sparse HEX development images are for bench testing and are not production-signed releases. Do not treat this repository as a production-ready device-management service.
+Still in development: complete operator website/PWA, exact carrier-board profiles, authenticated network provisioning/enrollment, device-side manifest verification, signed firmware release publication, full OTA workflow, and production deployment hardening. The initial responsive web console and Web Serial flasher have merged (PR #16). A localhost-only unsigned development HEX loader has merged (PR #17); CI-generated sparse HEX development images are for bench testing and are not production-signed releases. The flasher and development image pipeline are implemented, but production signing, public artifact hosting, exact-board qualification, and physical recovery testing remain launch blockers. Do not treat this repository as a production-ready device-management service.
 
 ## Launch readiness and projected schedule
 
-**Status as of 30 December 2026: pre-pilot development. No production or pilot launch date is committed.** The current repository contains the Overlord API foundation and firmware build scaffolding, not a complete deployable Hive.
+**Status as of 2 January 2027: pre-pilot development. No production or pilot launch date is committed.** The current repository contains the Overlord API foundation and firmware build scaffolding, not a complete deployable Hive.
 
 ### Projected delivery window
 
