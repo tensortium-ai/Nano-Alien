@@ -78,8 +78,6 @@ esp_err_t nano_alien_platform_get_info(nano_alien_platform_info_t *out_info)
             }
             iterator = esp_partition_next(iterator);
         }
-        /* esp_partition_next releases the previous iterator; release final. */
-        esp_partition_iterator_release(iterator);
     }
 
     return ESP_OK;
