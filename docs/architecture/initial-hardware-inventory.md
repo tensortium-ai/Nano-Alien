@@ -11,7 +11,7 @@ The initial development inventory reported for Nano Alien is:
 
 These are development targets, not qualified production boards. The WROOM-32E is a module, not a complete USB development board. It needs a suitable carrier or custom fixture with the required power, boot-strapping, reset and serial/programming connections before bench flashing. Do not assume a USB connector or USB-to-UART bridge exists on the module itself.
 
-“ESP32-C3 SuperMini” is used by multiple board vendors and clones. Before assigning fixed flash, USB, pin, LED, regulator or antenna properties, record the actual board markings and revision and inspect the board. Some variants differ in USB connector implementation, flash component, regulator, LEDs and pin labeling.
+“ESP32-C3 SuperMini” is a small family of five main variants, rather than a single guaranteed PCB implementation. Development must not wait for an individual board photograph: proceed against the common ESP32-C3 silicon baseline and the five-variant compatibility matrix, while keeping board-specific properties conservative until validated. The variants may differ in USB connector/interface, flash component, regulator, LEDs and pin labeling. Detect the chip and available flash non-destructively at connection time; never infer pinout, power limits, peripheral wiring or security capability from the SuperMini name alone. Add exact per-variant profiles as evidence becomes available, without blocking generic C3 firmware builds, API work, or the development flasher.
 
 ## Safe initial development scope
 
