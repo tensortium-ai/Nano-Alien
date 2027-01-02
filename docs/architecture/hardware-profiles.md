@@ -6,4 +6,6 @@ These are family-level compatibility profiles, not claims that every development
 
 Radio and interface declarations are intentionally conservative and family-specific. In particular, ESP32-S2 does not advertise Bluetooth, the original ESP32 distinguishes Bluetooth Classic and BLE, and ESP32-C6 advertises IEEE 802.15.4. USB and peripheral availability still depends on the exact board design and firmware configuration.
 
+Initial physical hardware inventory and qualification gates are recorded in [initial hardware inventory](initial-hardware-inventory.md). The ESP32-WROOM-32E module and ESP32-C3 SuperMini are development candidates only; neither has an approved exact-board profile yet. The WROOM-32E requires a carrier/programming fixture, and SuperMini board variants must be identified before assigning fixed hardware properties.
+
 Future exact-board entries should be reviewed and added with stable IDs and validated datasheet-derived constraints. Never infer a pin assignment, flash capacity, or power limit from the silicon family alone.
