@@ -29,6 +29,13 @@ static void log_boot_report(void)
     ESP_LOGI(TAG, "Role/channel: %s/%s", platform.device_role, platform.firmware_channel);
     ESP_LOGI(TAG, "Chip target: %s, revision: %" PRIu32 ", cores: %" PRIu32,
              platform.chip_target, platform.chip_revision, platform.cpu_core_count);
+    if (platform.flash_size_valid) {
+        ESP_LOGI(TAG, "Detected flash capacity: %" PRIu32 " bytes (%.1f MiB)",
+                 platform.flash_size_bytes,
+                 (double)platform.flash_size_bytes / (1024.0 * 1024.0));
+    } else {
+        ESP_LOGW(TAG, "Flash capacity detection unavailable; board-specific writes must remain gated");
+    }
     ESP_LOGI(TAG, "Firmware ABI: %s", platform.firmware_abi);
     ESP_LOGI(TAG, "Secure boot: %s; flash encryption: %s",
              platform.secure_boot_enabled ? "enabled" : "disabled",
