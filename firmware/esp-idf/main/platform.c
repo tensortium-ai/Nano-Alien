@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "esp_flash.h"
 #include "esp_flash_encrypt.h"
 #include "esp_secure_boot.h"
 #include "esp_system.h"
@@ -43,6 +44,18 @@ esp_err_t nano_alien_platform_get_info(nano_alien_platform_info_t *out_info)
     out_info->feature_flags = (uint32_t)chip_info.features;
     out_info->flash_encryption_enabled = esp_flash_encryption_enabled();
     out_info->secure_boot_enabled = esp_secure_boot_enabled();
+
+    /*
+     * esp_flash_get_size reads the configured flash chip metadata; it does
+     * not erase, write, or alter eFuses. Keep failure explicit rather than
+     * guessing from the board name or silicon family.
+     */
+    uint32_t flash_size = 0;
+    const esp_err_t flash_err = esp_flash_get_size(esp_flash_default_chip, &flash_size);
+    if (flash_err == ESP_OK && flash_size > 0) {
+        out_info->flash_size_bytes = flash_size;
+        out_info->flash_size_valid = true;
+    }
 
     return ESP_OK;
 }
