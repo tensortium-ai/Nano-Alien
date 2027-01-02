@@ -4,6 +4,7 @@
 
 #include "esp_flash.h"
 #include "esp_flash_encrypt.h"
+#include "esp_partition.h"
 #include "esp_secure_boot.h"
 #include "esp_system.h"
 #include "sdkconfig.h"
@@ -46,15 +47,37 @@ esp_err_t nano_alien_platform_get_info(nano_alien_platform_info_t *out_info)
     out_info->secure_boot_enabled = esp_secure_boot_enabled();
 
     /*
-     * esp_flash_get_size reads the configured flash chip metadata; it does
-     * not erase, write, or alter eFuses. Keep failure explicit rather than
-     * guessing from the board name or silicon family.
+     * Read configured flash capacity only. This does not erase, write, or
+     * alter eFuses; failure remains explicit rather than guessed.
      */
     uint32_t flash_size = 0;
     const esp_err_t flash_err = esp_flash_get_size(esp_flash_default_chip, &flash_size);
     if (flash_err == ESP_OK && flash_size > 0) {
         out_info->flash_size_bytes = flash_size;
         out_info->flash_size_valid = true;
+    }
+
+    /*
+     * Enumerate the active partition table read-only. Aggregate metadata is
+     * diagnostic only: it is not proof that a signed release matches it.
+     */
+    esp_partition_iterator_t iterator = esp_partition_find(
+        ESP_PARTITION_TYPE_ANY, ESP_PARTITION_SUBTYPE_ANY, NULL);
+    if (iterator != NULL) {
+        out_info->partition_inventory_valid = true;
+        while (iterator != NULL) {
+            const esp_partition_t *partition = esp_partition_get(iterator);
+            if (partition != NULL) {
+                out_info->partition_count++;
+                out_info->partition_bytes_total += partition->size;
+                if (partition->type == ESP_PARTITION_TYPE_APP) {
+                    out_info->app_partition_count++;
+                } else if (partition->type == ESP_PARTITION_TYPE_DATA) {
+                    out_info->data_partition_count++;
+                }
+            }
+            iterator = esp_partition_next(iterator);
+        }
     }
 
     return ESP_OK;

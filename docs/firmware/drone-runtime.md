@@ -6,8 +6,9 @@ The first firmware project lives in `firmware/esp-idf/` and uses ESP-IDF 5.4.2 w
 
 1. ESP-IDF starts the application and reports its build metadata.
 2. NVS initialization is attempted. If it fails, the firmware fails closed; it does not erase NVS automatically because doing so could destroy identity or credentials.
-3. The runtime reports the configured silicon target, chip revision/core count, firmware ABI, role/channel, read-only detected flash capacity (when available), and Secure Boot/flash-encryption state. If flash-capacity detection fails, it reports that explicitly instead of guessing from a board name. This is not a board identity or partition-layout check.
-4. The device remains in a safe idle supervisor loop.
+3. The runtime reports the configured silicon target, chip revision/core count, firmware ABI, role/channel, read-only detected flash capacity (when available), aggregate partition inventory (when available), and Secure Boot/flash-encryption state.
+4. The partition inventory counts app/data entries and reports their declared aggregate size. It does not read partition contents, alter flash, or prove that a firmware release's partition layout is compatible. A missing inventory is reported explicitly; partition-dependent operations remain gated.
+5. The device remains in a safe idle supervisor loop.
 
 This foundation deliberately does not join Wi-Fi, advertise BLE, enroll, activate peripheral drivers, or initiate OTA. Those actions need authenticated configuration, exact carrier-board profiles, credential lifecycle, and safety policy first.
 

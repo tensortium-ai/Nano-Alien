@@ -35,6 +35,14 @@ static void log_boot_report(void)
     } else {
         ESP_LOGW(TAG, "Flash capacity detection unavailable; board-specific writes must remain gated");
     }
+    if (platform.partition_inventory_valid) {
+        ESP_LOGI(TAG, "Partition inventory: %" PRIu32 " entries, app=%" PRIu32
+                 ", data=%" PRIu32 ", declared total=%" PRIu32 " bytes",
+                 platform.partition_count, platform.app_partition_count,
+                 platform.data_partition_count, platform.partition_bytes_total);
+    } else {
+        ESP_LOGW(TAG, "Partition inventory unavailable; partition-dependent operations remain gated");
+    }
     ESP_LOGI(TAG, "Firmware ABI: %s", platform.firmware_abi);
     ESP_LOGI(TAG, "Secure boot: %s; flash encryption: %s",
              platform.secure_boot_enabled ? "enabled" : "disabled",
